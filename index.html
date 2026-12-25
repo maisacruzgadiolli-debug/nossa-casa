@@ -5,32 +5,150 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF6EF">
 <title>Nossa casa</title>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600;700&family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;800&family=Marcellus&family=Mulish:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{--fundo:#FBF6EF;--suave:#F4DEDC;--ativo:#F4C9C4;--botao:#F0E2D3;--destaque:#8A4B45;--texto:#4A332A}
+:root{--fundo:#FBF5EC;--sup:#FFFCF7;--texto:#3B2A20;--texto-sup:#3B2A20;--destaque:#A3472A;--sobre:#fff;--destaque-txt:#A3472A;--botao:#F0E2CF;--ativo:#EBCDB5;--linha:#DDCBB3;--raio:16px;--raio-b:14px;--titulo:Georgia,serif;--corpo:system-ui,sans-serif;--sombra:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,sans-serif;line-height:1.5}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:var(--corpo);line-height:1.5}
 main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
-h1,h2{font-family:Georgia,serif;margin:4px 0;line-height:1.2}
-button,input{font:inherit;color:inherit;min-height:46px;border-radius:14px;border:1px solid #E3D3C3;padding:8px 14px}
-button{background:var(--botao);border-color:transparent;cursor:pointer;overflow-wrap:anywhere}
-.alerta{background:#FFF1D6;border:1px solid #E5C07B;border-radius:14px;padding:12px}
+h1,h2{font-family:var(--titulo);margin:4px 0;line-height:1.2}
+h1{font-size:2rem}h2{font-size:1.3rem}
+button,input{font:inherit;color:inherit;min-height:46px;border-radius:var(--raio-b);border:1px solid var(--linha);padding:8px 14px}
+button{background:var(--botao);color:var(--texto-sup);border-color:transparent;cursor:pointer;overflow-wrap:anywhere}
+button:focus-visible,input:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
+button.pri{background:var(--destaque);color:var(--sobre);font-weight:700}
+button.on{background:var(--ativo);font-weight:700;box-shadow:inset 0 0 0 2px var(--destaque)}
+input{background:var(--sup);color:var(--texto-sup);width:100%;min-width:0}
+input::placeholder{color:var(--texto-sup);opacity:.65}
+.alerta{background:var(--sup);color:var(--texto-sup);border:2px solid var(--destaque);border-radius:var(--raio);padding:12px}
 .codigo{font-family:monospace;font-size:1.25rem;user-select:all;overflow-wrap:anywhere}
-button.pri{background:var(--destaque);color:#fff;font-weight:700}
-button.on{background:var(--ativo);font-weight:700}
-input{background:#fff;width:100%;min-width:0}
-label.dia{display:inline-flex;align-items:center;gap:4px;background:var(--botao);border-radius:12px;padding:8px 10px}
+label.dia{display:inline-flex;align-items:center;gap:4px;background:var(--botao);color:var(--texto-sup);border-radius:var(--raio-b);padding:8px 10px}
 label.dia input{width:auto;min-height:0}
-.card{background:#fff;border:1px solid #EADBCB;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+input[type=checkbox]{accent-color:var(--destaque)}
+.card{background:var(--sup);color:var(--texto-sup);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);padding:14px;display:flex;flex-direction:column;gap:8px}
+.card>h2{margin-top:0}
 .linha{display:flex;gap:8px;flex-wrap:wrap}
 .linha>input{flex:1}
 .item{display:flex;gap:8px}
-.item>button:first-child{flex:1;text-align:left;background:#fff}
+.item>button{background:var(--sup);color:var(--texto-sup);border-color:var(--linha)}
+.item>button:first-child{flex:1;text-align:left}
 .feito{text-decoration:line-through;opacity:.6}
 .ing{display:flex;align-items:center;gap:10px;min-height:40px}
 .ing input{width:22px;height:22px;min-height:0;flex:none}
-.sub{font-size:.85rem;opacity:.75}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #EADBCB}
-nav button{flex:1;min-width:0;max-width:110px;background:transparent;padding:6px 2px;font-size:.8rem}
+.sub{font-size:.88rem;opacity:.82}
+.grade{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.receita{padding:0;overflow:hidden;gap:0}
+.capa{display:flex;align-items:center;justify-content:center;height:104px;font-size:3.4rem;line-height:1;background:linear-gradient(135deg,var(--botao),var(--ativo))}
+.corpo{display:flex;flex-direction:column;gap:8px;padding:14px;min-width:0}
+.detalhe .capa{height:160px;font-size:5rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--sup);color:var(--texto-sup);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--linha)}
+nav button{flex:1;min-width:0;max-width:110px;background:transparent;color:var(--texto-sup);padding:6px 2px;font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{background:var(--ativo);box-shadow:none}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* 1. Revista: editorial, fios finos, cantos retos */
+[data-estilo=revista]{--raio:3px;--raio-b:2px;--titulo:'Playfair Display',Georgia,serif;--corpo:'Source Sans 3',system-ui,sans-serif}
+[data-estilo=revista] h1{font-size:2.3rem;border-bottom:3px double var(--destaque);padding-bottom:6px}
+[data-estilo=revista] .card>h2{border-bottom:1px solid var(--linha);padding-bottom:6px}
+[data-estilo=revista] button:not(nav button):not(.item button){text-transform:uppercase;letter-spacing:.06em;font-size:.85rem}
+[data-estilo=revista] .receita h2{font-size:1.55rem;font-style:italic}
+[data-estilo=revista] .capa{height:130px;border-bottom:4px solid var(--destaque)}
+[data-estilo=revista] .item>button{border-width:0 0 1px;border-radius:0;background:transparent;color:var(--texto)}
+[data-estilo=revista] nav{border-top:3px double var(--destaque)}
+[data-estilo=revista] nav button{text-transform:uppercase;letter-spacing:.04em;font-size:.68rem}
+[data-estilo=revista] nav button.on{background:transparent;color:var(--destaque-txt);border-top:3px solid var(--destaque);border-radius:0}
+
+/* 2. Natural: leve, contornos, foto redonda ao lado */
+[data-estilo=natural]{--raio:22px;--raio-b:99px;--titulo:'Cormorant Garamond',Georgia,serif;--corpo:'Karla',system-ui,sans-serif}
+[data-estilo=natural] h1{font-size:2.4rem;font-weight:600}
+[data-estilo=natural] h2{font-size:1.55rem}
+[data-estilo=natural] button:not(.pri):not(.on):not(nav button){background:transparent;border-color:var(--destaque);color:var(--texto)}
+[data-estilo=natural] .card button:not(.pri):not(.on),[data-estilo=natural] .item>button{color:var(--texto-sup)}
+[data-estilo=natural] .item>button{border-color:var(--linha)!important}
+[data-estilo=natural] .receita:not(.detalhe){flex-direction:row;align-items:center;padding-left:12px}
+[data-estilo=natural] .receita:not(.detalhe) .capa{width:84px;height:84px;flex:none;border-radius:50%;font-size:2.6rem}
+[data-estilo=natural] nav svg{stroke-width:1.3}
+[data-estilo=natural] nav button.on{border-radius:99px}
+
+/* 3. Festa: colorido, contorno grosso, sombra chapada */
+[data-estilo=festa]{--raio:26px;--raio-b:18px;--titulo:'Baloo 2',system-ui,sans-serif;--corpo:'Nunito',system-ui,sans-serif}
+[data-estilo=festa] .card{border:3px solid var(--texto-sup);box-shadow:5px 5px 0 var(--destaque)}
+[data-estilo=festa] button:not(nav button){border:2px solid var(--texto-sup);font-weight:800;box-shadow:2px 2px 0 var(--texto-sup)}
+[data-estilo=festa] button:active{transform:translate(2px,2px);box-shadow:none}
+[data-estilo=festa] .capa{height:128px;font-size:4.4rem;border-bottom:3px solid var(--texto-sup)}
+[data-estilo=festa] .grade>:nth-child(3n+1) .capa{background:#FFD45C}
+[data-estilo=festa] .grade>:nth-child(3n+2) .capa{background:#7BD8C4}
+[data-estilo=festa] .grade>:nth-child(3n) .capa{background:#FF9DB0}
+[data-estilo=festa] nav{left:8px;right:8px;bottom:8px;border:3px solid var(--texto-sup);border-radius:28px;padding:6px}
+[data-estilo=festa] nav button{font-weight:800}
+[data-estilo=festa] nav button.on{background:var(--destaque);color:var(--sobre);border-radius:20px}
+[data-estilo=festa] nav svg{stroke-width:2.6}
+
+/* 4. Noite: sofisticado, detalhes dourados */
+[data-estilo=noite]{--raio:12px;--raio-b:6px;--titulo:'Marcellus',Georgia,serif;--corpo:'Mulish',system-ui,sans-serif;--sombra:0 10px 30px rgba(0,0,0,.28)}
+[data-estilo=noite] h1{font-weight:400;letter-spacing:.04em}
+[data-estilo=noite] h1::after{content:'';display:block;width:56px;height:2px;background:var(--destaque);margin-top:8px}
+[data-estilo=noite] h2{font-weight:400;letter-spacing:.03em}
+[data-estilo=noite] button:not(.pri):not(nav button){border-color:var(--linha)}
+[data-estilo=noite] .capa{height:136px;background:radial-gradient(circle at 50% 45%,var(--ativo),var(--sup) 72%);border-bottom:1px solid var(--destaque)}
+[data-estilo=noite] .item>button{border-width:0 0 1px 3px;border-left-color:var(--destaque)}
+[data-estilo=noite] nav button.on{background:transparent;color:var(--destaque-txt)}
+[data-estilo=noite] nav svg{stroke-width:1.4}
+
+/* 5. Mural: grade de capas, estilo inspiração */
+[data-estilo=mural]{--raio:20px;--raio-b:99px;--titulo:'DM Sans',system-ui,sans-serif;--corpo:'DM Sans',system-ui,sans-serif}
+[data-estilo=mural] h1{text-align:center}
+[data-estilo=mural] .card{border-color:transparent;box-shadow:0 2px 12px rgba(0,0,0,.09)}
+[data-estilo=mural] #res .grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-estilo=mural] #res .capa{height:150px;font-size:4.6rem}
+[data-estilo=mural] #res .grade>:nth-child(4n+2) .capa,[data-estilo=mural] #res .grade>:nth-child(4n+3) .capa{height:205px}
+[data-estilo=mural] #res .corpo{padding:10px}
+[data-estilo=mural] #res .corpo h2{font-size:1rem}
+[data-estilo=mural] #res .corpo .linha{flex-direction:column}
+[data-estilo=mural] #res .corpo button{min-height:40px;padding:4px 8px;font-size:.85rem}
+[data-estilo=mural] nav button span{font-size:.68rem}
+[data-estilo=mural] nav button.on{border-radius:99px;background:var(--destaque);color:var(--sobre)}
+
+/* 6. Clean: aplicativo premium, listas agrupadas */
+[data-estilo=clean]{--raio:18px;--raio-b:12px;--titulo:'Inter',system-ui,sans-serif;--corpo:'Inter',system-ui,sans-serif;--sombra:0 1px 2px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.05)}
+[data-estilo=clean] h1{font-size:1.9rem;letter-spacing:-.03em;font-weight:700}
+[data-estilo=clean] h2{font-size:1.1rem;letter-spacing:-.01em}
+[data-estilo=clean] .card{border-color:transparent}
+[data-estilo=clean] .itens{background:var(--sup);border-radius:var(--raio);box-shadow:var(--sombra);overflow:hidden}
+[data-estilo=clean] .itens .item{gap:0;border-bottom:1px solid var(--linha)}
+[data-estilo=clean] .itens button{border:0;border-radius:0;min-height:52px}
+[data-estilo=clean] .receita:not(.detalhe){flex-direction:row;align-items:stretch}
+[data-estilo=clean] .receita:not(.detalhe) .capa{width:92px;height:auto;flex:none;font-size:2.7rem}
+[data-estilo=clean] nav button.on{background:transparent;color:var(--destaque-txt);font-weight:700}
+[data-estilo=clean] nav button.on svg{stroke-width:2.4}
+
+/* Aparência: galeria e prévia */
+.galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.galeria>button{display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--sup);color:var(--texto-sup);border:2px solid var(--linha);border-radius:14px;box-shadow:none;text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;font-size:.85rem}
+.galeria>button{text-transform:none!important;letter-spacing:0!important;box-shadow:none!important;background:var(--sup)!important;border:2px solid var(--linha)!important}
+.galeria>button.on{border-color:var(--destaque)!important}
+.mini{display:flex;flex-direction:column;gap:5px;width:100%;height:152px;padding:8px;background:var(--fundo);color:var(--texto);border-radius:8px;overflow:hidden;text-align:left}
+.mini b{font-family:var(--titulo);font-size:1rem;line-height:1.1}
+.mini i{display:flex;align-items:center;gap:6px;font-style:normal;background:var(--sup);color:var(--texto-sup);border:1px solid var(--linha);border-radius:var(--raio);padding:3px 6px;font-size:1.1rem;flex:none}
+.mini i span{height:6px;flex:1;border-radius:4px;background:var(--linha)}
+.mini em{display:block;height:18px;flex:none;border-radius:var(--raio-b);background:var(--destaque)}
+.mini[data-estilo=revista] b{font-style:italic;border-bottom:3px double var(--destaque)}
+.mini[data-estilo=festa] i{border:2px solid var(--texto-sup);box-shadow:3px 3px 0 var(--destaque)}
+.mini[data-estilo=noite] b{letter-spacing:.06em;font-weight:400}
+.mini[data-estilo=mural]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto}
+.mini[data-estilo=mural] b,.mini[data-estilo=mural] em{grid-column:1/-1}
+.mini[data-estilo=mural] i{flex-direction:column;justify-content:center}
+.barra-previa{position:sticky;top:0;z-index:2;background:var(--sup);color:var(--texto-sup);border:2px dashed var(--destaque);border-radius:var(--raio);padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.cores{display:flex;flex-wrap:wrap;gap:12px}
+.cores label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;align-items:center}
+.cores input{width:68px;height:46px;padding:4px}
+
+@media (min-width:860px){
+  main{max-width:900px}
+  .grade,[data-estilo=mural] #res .grade{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-estilo=mural] #res .grade{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .galeria{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 </style>
 </head>
 <body>
@@ -90,7 +208,70 @@ const PRONTAS = [
 const FILTROS = ['Todas','Salvas','Almoço','Jantar','Café rápido','Lanches','Sobremesas'];
 /* Coisas que quase sempre já há em casa: vêm desmarcadas. */
 const DESPENSA = ['Sal','Óleo','Água'];
-const TEMAS = {'Rosé':['#FBF6EF','#F4DEDC','#F4C9C4','#F0E2D3','#8A4B45','#4A332A'],'Sálvia':['#F7F7F0','#E1E9DC','#C9D9C0','#E8E6D8','#4F6B4A','#33402F'],'Azul sereno':['#F5F7FA','#DCE6F0','#C3D5E8','#E4E8EE','#3F5F85','#2C3A4C'],'Terracota':['#FCF5EE','#F6DFCF','#F0C6AA','#F1E3D4','#9A4A2A','#4A2F22']};
+
+/* ---------- Aparência: só neste aparelho, nunca vai para o casal ---------- */
+/* Cores: fundo, cartão, texto, destaque, botão, ativo, linha */
+const TEMAS = {
+  revista:{nome:'Revista aconchegante', modo:'claro', claro:'FBF5EC FFFCF7 3B2A20 A3472A F0E2CF EBCDB5 DDCBB3', escuro:'211915 2D231D F5E9DA E58B68 3D3027 5A3C2E 4C3D32'},
+  natural:{nome:'Natural sálvia', modo:'claro', claro:'F4F5EE FFFFFF 2F3A2C 4F6B46 E5EBDD D3DFC9 D5DCCB', escuro:'1A2018 242C21 E9EFE3 A9C79A 303A2C 3D4D36 3E4938'},
+  festa:{nome:'Festa colorida', modo:'claro', claro:'FFF3D6 FFFFFF 2B1F4A D6286C DDF3FF FFD9E6 2B1F4A', escuro:'231942 33265C FFF4DC FF86B5 45357A 5B3A72 7D6BB0'},
+  noite:{nome:'Noite premium', modo:'escuro', claro:'F5F2EA FFFFFF 24211C 7C5E1E ECE5D4 E3D6B4 D9CFB5', escuro:'0F1012 1A1C20 EDE8DC D4AF62 24272D 3A3424 3A372E'},
+  mural:{nome:'Mural de inspiração', modo:'claro', claro:'FFFFFF FFFFFF 1F1F1F C8232C EFEFEF FBE0E1 E6E6E6', escuro:'121212 1F1F1F F4F4F4 FF6B73 2C2C2C 4A2629 363636'},
+  clean:{nome:'Clean moderno', modo:'claro', claro:'F2F2F7 FFFFFF 111216 2F5FD0 E9ECF5 DCE4FA E3E3E9', escuro:'000000 1C1C1E F5F5F7 7DA6FF 2C2C2E 24365E 38383A'}
+};
+const APARENCIA = 'cozinha-aparencia';
+let ap = {estilo:'revista', modos:{}, cores:{}}, previa = null;
+try { const x = JSON.parse(localStorage.getItem(APARENCIA)); if (x && TEMAS[x.estilo]) ap = {estilo:x.estilo, modos:x.modos || {}, cores:x.cores || {}}; } catch {}
+const guardarAparencia = () => { try { localStorage.setItem(APARENCIA, JSON.stringify(ap)); } catch { aviso('Não consegui guardar a aparência neste aparelho.'); } };
+const modoDe = (n) => ap.modos[n] || TEMAS[n].modo;
+const luz = (h) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+const contraste = (a, b) => { const x = luz(a), y = luz(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const legivel = (f) => contraste(f, '#000000') >= contraste(f, '#ffffff') ? '#000000' : '#ffffff';
+const misturar = (a, b, p) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - p) + parseInt(b.slice(i, i + 2), 16) * p).toString(16).padStart(2, '0')).join('');
+function cores(n) {
+  const modo = modoDe(n);
+  let [fundo, sup, texto, destaque, botao, ativo, linha] = TEMAS[n][modo].split(' ').map(c => '#' + c);
+  let textoSup = texto;
+  const meu = ap.cores[n + '-' + modo];
+  if (meu) {
+    fundo = meu.fundo || fundo; sup = meu.sup || sup; destaque = meu.destaque || destaque;
+    if (contraste(texto, fundo) < 4.5) texto = legivel(fundo);
+    if (contraste(textoSup, sup) < 4.5) textoSup = legivel(sup);
+    botao = misturar(sup, destaque, .1); ativo = misturar(sup, destaque, .2); linha = misturar(sup, textoSup, .18);
+    if (contraste(textoSup, botao) < 4.5) botao = sup;
+    if (contraste(textoSup, ativo) < 4.5) ativo = sup;
+  }
+  return {fundo, sup, texto, 'texto-sup':textoSup, destaque, botao, ativo, linha, sobre: legivel(destaque), 'destaque-txt': contraste(destaque, sup) >= 4.5 ? destaque : textoSup};
+}
+const estiloCss = (n) => Object.entries(cores(n)).map(([k, v]) => `--${k}:${v}`).join(';');
+function vestir() {
+  const n = previa || ap.estilo, r = document.documentElement;
+  r.dataset.estilo = n;
+  Object.entries(cores(n)).forEach(([k, v]) => r.style.setProperty('--' + k, v));
+  r.style.colorScheme = modoDe(n) === 'escuro' ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = cores(n).fundo;
+}
+function telaAparencia() {
+  const n = previa || ap.estilo, c = cores(n);
+  return `<button data-a="ir" data-t="config" style="align-self:flex-start">Voltar</button><h1>Aparência</h1>
+  <div class="sub">Vale só neste aparelho. Toque em um estilo para ver a prévia.</div>
+  <div class="galeria">${Object.entries(TEMAS).map(([id, t]) => `<button class="${id === n ? 'on' : ''}" data-a="previa" data-id="${id}" aria-pressed="${id === n}"><span class="mini" data-estilo="${id}" style="${estiloCss(id)}"><b>Nossa casa</b><i>🍲<span></span></i><i>🛒<span></span></i><em></em></span>${t.nome}${id === ap.estilo ? ' ✓' : ''}</button>`).join('')}</div>
+  <h2>Prévia: ${TEMAS[n].nome}</h2>
+  <div class="grade">${cartao(PRONTAS[0])}</div>
+  <div class="itens"><div class="item"><button>Peito de frango — 300 g</button><button aria-label="Exemplo">✕</button></div></div>
+  ${previa && previa !== ap.estilo ? `<button class="pri" data-a="aplicar">Aplicar este estilo</button><button data-a="cancelar">Manter o anterior</button>` : '<div class="sub">Este é o estilo em uso.</div>'}
+  <div class="card"><h2>Modo</h2><div class="linha">${[['claro','Claro'],['escuro','Escuro']].map(([m, t]) => `<button class="${modoDe(n) === m ? 'on' : ''}" data-a="modo" data-id="${m}">${t}</button>`).join('')}</div>
+  <h2>Minhas cores</h2><div class="cores">${[['destaque','Destaque'],['fundo','Fundo'],['sup','Cartões']].map(([k, t]) => `<label>${t}<input type="color" id="cor-${k}" data-cor="${k}" value="${c[k]}"></label>`).join('')}</div>
+  <div class="sub">A cor das letras se ajusta sozinha para continuar legível.</div><button data-a="original">Restaurar o estilo original</button></div>`;
+}
+const ICONES = {
+  inicio:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  lista:'<path d="M3 4h2l2 11h11l2-8H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  casa:'<path d="M14 3l-4 9M7 12h8l2 8H5zM9 20v-3M13 20v-3"/>',
+  agenda:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  receitas:'<path d="M4 11h16v5a4 4 0 01-4 4H8a4 4 0 01-4-4zM2 11h20M9 7V4M15 7V4"/>'
+};
+const CAPAS = {estrogonofe:'🍛','carne-batata':'🥔',arroz:'🍚',feijao:'🫘','frango-forno':'🍗',macarrao:'🍝',omelete:'🍳',panqueca:'🥞',tapioca:'🫓','pao-chapa':'🥖',sopa:'🥣','bolo-cenoura':'🥕',brigadeiro:'🍫','frango-grelhado':'🍗','bife-acebolado':'🥩',linguica:'🌭',escondidinho:'🥘','strogonoff-carne':'🍲','risoto-frango':'🍘',lasanha:'🧀','mac-queijo':'🧀',pure:'🥔',farofa:'🥚',vinagrete:'🥗','ovos-mexidos':'🍳',vitamina:'🍌',misto:'🥪','pao-queijo':'🧀','cachorro-quente':'🌭',pizza:'🍕',pipoca:'🍿','bolo-chocolate':'🍰',pudim:'🍮',mousse:'🍨','banana-canela':'🍌'};
 
 const CHAVE = 'cozinha-v2';
 const vazio = () => ({docs:{}, fila:[], casa:null, pausado:false});
@@ -104,7 +285,6 @@ function carregar() {
   } catch { bloqueado = true; return vazio(); }
 }
 let E = carregar();
-let tema = 'Rosé'; try { tema = JSON.parse(localStorage.getItem('cozinha-tema')) || tema; } catch {}
 let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
 let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas';
 
@@ -161,13 +341,13 @@ const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 const idItem = (nome) => 'item-' + (semAcento(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || [...nome].map(c => c.codePointAt(0).toString(36)).join('-')).slice(0, 90);
 function aviso(t) { alert(t); }
 
-const cartao = (r) => `<div class="card"><h2>${esc(r.nome)}</h2><div class="sub">${esc(r.cat)} · ${esc(r.info)}</div>
+const cartao = (r) => `<div class="card receita"><div class="capa" aria-hidden="true">${CAPAS[r.id] || '🍽️'}</div><div class="corpo"><h2>${esc(r.nome)}</h2><div class="sub">${esc(r.cat)} · ${esc(r.info)}</div>
   <div class="linha"><button data-a="abrir" data-id="${r.id}">Ver receita</button>
-  <button class="${visao()['receita-' + r.id] ? '' : 'pri'}" data-a="guardar" data-id="${r.id}">${visao()['receita-' + r.id] ? 'Salva ✓' : 'Salvar'}</button></div></div>`;
+  <button class="${visao()['receita-' + r.id] ? '' : 'pri'}" data-a="guardar" data-id="${r.id}">${visao()['receita-' + r.id] ? 'Salva ✓' : 'Salvar'}</button></div></div></div>`;
 const resultados = () => {
   const base = filtro === 'Todas' ? PRONTAS : filtro === 'Salvas' ? salvas() : PRONTAS.filter(r => r.cat === filtro);
   const l = base.filter(acha);
-  if (l.length) return `<div class="sub">${l.length} receita${l.length > 1 ? 's' : ''}</div>` + l.map(cartao).join('');
+  if (l.length) return `<div class="sub">${l.length} receita${l.length > 1 ? 's' : ''}</div>` + `<div class="grade">${l.map(cartao).join('')}</div>`;
   return `<div class="sub">${filtro === 'Salvas' && !salvas().length ? 'Você ainda não salvou receitas.' : 'Nada encontrado. Tente outro ingrediente ou toque em Todas.'}</div>`;
 };
 function paraCompras(r, escolhidos) {
@@ -203,14 +383,15 @@ const TELAS = {
     ${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
   receitas: () => `<h1>Receitas</h1><input id="busca" aria-label="Buscar receita" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}">
     <div class="linha">${FILTROS.map(f => `<button class="${f === filtro ? 'on' : ''}" data-a="filtro" data-id="${f}">${f}</button>`).join('')}</div><div id="res" style="display:contents">${resultados()}</div>`,
-  receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '')}
+  receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '').replace('card receita', 'card receita detalhe')}
     <h2>Ingredientes</h2><div class="sub">Desmarque o que já tem em casa.</div>
     <form id="ing-${r.id}" class="card ingredientes">${r.ing.map(([n, q], i) => n === 'Água' ? `<div>${esc(n)} — ${esc(q)}</div>` : `<label class="ing"><input type="checkbox" name="ing" value="${i}" ${DESPENSA.includes(n) ? '' : 'checked'}><span>${esc(n)} — ${esc(q)}</span></label>`).join('')}<button class="pri">Adicionar marcados às compras</button></form>
     <button data-a="ir" data-t="lista">Ver lista de compras</button>
     <h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
   lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Adicionar item" maxlength="80"><button class="pri">Incluir</button></form>
-    ${lista().map(([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`).join('') || '<div class="sub">A lista está vazia.</div>'}`,
-  config: () => `<h1>Ajustes</h1><div class="card"><h2>Cores</h2><div class="linha">${Object.keys(TEMAS).map(n => `<button class="${n === tema ? 'on' : ''}" data-a="tema" data-id="${n}">${n}</button>`).join('')}</div></div>
+    <div class="itens">${lista().map(([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`).join('')}</div>${lista().length ? '' : '<div class="sub">A lista está vazia.</div>'}`,
+  aparencia: () => telaAparencia(),
+  config: () => `<h1>Ajustes</h1><div class="card"><h2>Aparência</h2><div class="sub">Estilo atual: ${TEMAS[ap.estilo].nome}</div><button class="pri" data-a="ir" data-t="aparencia">Escolher estilo e cores</button></div>
     <div class="card"><h2>Casal</h2><div class="sub">${esc(estado())}</div>${painelCasal()}</div>
     <div class="card"><h2>Cópia de segurança</h2><button data-a="exportar">Baixar cópia</button><label class="sub">Recuperar de uma cópia (só acrescenta, não apaga)<input type="file" id="arquivo" accept=".json,application/json"></label></div>`
 };
@@ -226,14 +407,13 @@ function painelCasal() {
 }
 
 function desenhar() {
-  const c = TEMAS[tema] || TEMAS['Rosé'];
-  ['--fundo','--suave','--ativo','--botao','--destaque','--texto'].forEach((n, i) => document.documentElement.style.setProperty(n, c[i]));
+  vestir();
   const foco = document.activeElement?.id;
   const campos = [...document.querySelectorAll('#tela form')].map(f => [f.id, [...f.elements].map(c => [c.value, c.checked])]);
-  $('#tela').innerHTML = (bloqueado ? '<div class="alerta">Não consegui ler os dados guardados. Nada será sobrescrito. <button data-a="exportar">Baixar os dados brutos</button></div>' : '') + (recado ? `<div class="alerta">${esc(recado)} <button data-a="ok">Entendi</button></div>` : '') + TELAS[tela]();
+  $('#tela').innerHTML = (bloqueado ? '<div class="alerta">Não consegui ler os dados guardados. Nada será sobrescrito. <button data-a="exportar">Baixar os dados brutos</button></div>' : '') + (recado ? `<div class="alerta">${esc(recado)} <button data-a="ok">Entendi</button></div>` : '') + (previa && tela !== 'aparencia' ? `<div class="barra-previa"><span>Prévia: ${TEMAS[previa].nome}</span><button class="pri" data-a="aplicar">Aplicar</button><button data-a="cancelar">Cancelar</button></div>` : '') + TELAS[tela]();
   campos.forEach(([id, v]) => { const f = document.getElementById(id); if (f) [...f.elements].forEach((c, i) => { if (v[i] && c.type !== 'file') { c.value = v[i][0]; c.checked = v[i][1]; } }); });
   if (foco) document.getElementById(foco)?.focus();
-  $('#abas').innerHTML = [['inicio','Hoje'],['lista','Compras'],['casa','Casa'],['agenda','Agenda'],['receitas','Receitas']].map(([t, n]) => `<button class="${tela === t ? 'on' : ''}" data-a="ir" data-t="${t}">${n}</button>`).join('');
+  $('#abas').innerHTML = [['inicio','Hoje'],['lista','Compras'],['casa','Casa'],['agenda','Agenda'],['receitas','Receitas']].map(([t, n]) => `<button class="${tela === t ? 'on' : ''}" data-a="ir" data-t="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[t]}</svg><span>${n}</span></button>`).join('');
 }
 
 document.addEventListener('click', async (e) => {
@@ -246,7 +426,11 @@ document.addEventListener('click', async (e) => {
   if (a === 'marcar') operar({k:'feito', id, feito: !visao()[id].feito});
   if (a === 'fiz') { const hoje = iso(new Date()); operar({k:'campos', id, campos:{feitoEm: visao()[id].feitoEm === hoje ? '' : hoje}}); }
   if (a === 'apagar' && confirm('Apagar' + (E.casa ? ' para os dois?' : '?'))) operar({k:'del', id});
-  if (a === 'tema') { tema = id; try { localStorage.setItem('cozinha-tema', JSON.stringify(tema)); } catch {} }
+  if (a === 'previa') previa = id === ap.estilo ? null : id;
+  if (a === 'aplicar' && previa) { ap.estilo = previa; previa = null; guardarAparencia(); }
+  if (a === 'cancelar') previa = null;
+  if (a === 'modo') { ap.modos[previa || ap.estilo] = id; guardarAparencia(); }
+  if (a === 'original') { const n = previa || ap.estilo; delete ap.modos[n]; delete ap.cores[n + '-claro']; delete ap.cores[n + '-escuro']; guardarAparencia(); }
   if (a === 'ok') recado = '';
   if (a === 'exportar') exportar();
   if (a === 'criar') await tentar(criarCasal);
@@ -257,7 +441,8 @@ document.addEventListener('click', async (e) => {
   desenhar();
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'busca') { busca = e.target.value; $('#res').innerHTML = resultados(); } });
-document.addEventListener('change', (e) => { if (e.target.id === 'arquivo' && e.target.files[0]) importar(e.target.files[0]); });
+document.addEventListener('change', (e) => { if (e.target.id === 'arquivo' && e.target.files[0]) importar(e.target.files[0]);
+  if (e.target.dataset.cor) { const n = previa || ap.estilo, k = n + '-' + modoDe(n); ap.cores[k] = {...ap.cores[k], [e.target.dataset.cor]: e.target.value}; guardarAparencia(); desenhar(); } });
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (e.target.id === 'add') {
