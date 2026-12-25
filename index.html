@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF6EF">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
 <title>Nossa casa</title>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Source+Sans+3:wght@400;600;700&family=Cormorant+Garamond:wght@600;700&family=Karla:wght@400;600;700&family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;800&family=Marcellus&family=Mulish:wght@400;600;700&family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -122,6 +124,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 [data-estilo=clean] .receita:not(.detalhe) .capa{width:92px;height:auto;flex:none;font-size:2.7rem}
 [data-estilo=clean] nav button.on{background:transparent;color:var(--destaque-txt);font-weight:700}
 [data-estilo=clean] nav button.on svg{stroke-width:2.4}
+
+.setor{font-size:1rem!important;margin:8px 0 0}
+select{font:inherit;width:100%;min-height:46px;border-radius:var(--raio-b);border:1px solid var(--linha);background:var(--sup);color:var(--texto-sup);padding:8px 10px}
+a.botao{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:var(--raio-b);background:var(--botao);color:var(--texto-sup);text-decoration:none;border:1px solid var(--linha)}
 
 /* Calendário */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
@@ -297,7 +303,7 @@ function carregar() {
 }
 let E = carregar();
 let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
-let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas', dia = '', mes = '', editando = '';
+let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas', dia = '', mes = '', editando = '', mudando = '';
 
 /* Só considera salvo o que foi realmente gravado no aparelho. */
 function mudar(fn) {
@@ -333,8 +339,8 @@ const doTipo = (tipo) => Object.entries(visao()).filter(([, d]) => d.tipo === ti
 const valeNoDia = (d, dia) => d.mes ? dia.getDate() === d.mes : d.dias.includes(dia.getDay());
 const quando = (d) => d.mes ? `todo dia ${d.mes} do mês` : d.dias.length === 7 ? 'todos os dias' : d.dias.map(n => SEMANA[n]).join(', ');
 const eventos = () => doTipo('evento').sort((a, b) => (a[1].data + a[1].hora).localeCompare(b[1].data + b[1].hora));
-const linhaTarefa = ([id, d]) => { const ok = d.feitoEm === iso(new Date()); return `<div class="item"><button class="${ok ? 'feito' : ''}" data-a="fiz" data-id="${esc(id)}">${ok ? '✓ ' : ''}${esc(d.nome)}</button></div>`; };
-const cartaoEvento = ([id, d]) => `<div class="card"><div><strong>${esc(d.titulo)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${br(d.data)}${d.hora ? ' às ' + esc(d.hora) : ''}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.titulo)}">Apagar</button></div></div>`;
+const linhaTarefa = ([id, d]) => { const ok = d.feitoEm === iso(new Date()); return `<div class="item"><button class="${ok ? 'feito' : ''}" data-a="fiz" data-id="${esc(id)}">${ok ? '✓ ' : ''}${esc(d.nome)}${quemFaz(d, new Date()) ? ' · ' + esc(quemFaz(d, new Date())) : ''}</button></div>`; };
+const cartaoEvento = ([id, d]) => `<div class="card"><div><strong>${esc(d.titulo)}</strong></div><span class="sub">${br(d.data)}${d.hora ? ' às ' + esc(d.hora) : ''}</span><div class="linha"><a class="botao" href="${esc(linkAgenda(d))}" target="_blank" rel="noopener noreferrer">Google Agenda</a><button data-a="mudar" data-id="${esc(id)}" aria-label="Editar ${esc(d.titulo)}">Editar</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.titulo)}">Apagar</button></div></div>`;
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const data = (t) => { const [a, m, d] = t.split('-').map(Number); return new Date(a, m - 1, d || 1); };
 function calendario() {
@@ -351,6 +357,51 @@ function calendario() {
     <button data-a="hoje">Ir para hoje</button></div>
     <h2>Dia ${br(dia)}</h2>${doDia.map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso neste dia.</div>'}${rotinas.length ? `<div class="sub">Rotinas da casa: ${esc(rotinas.map(([, d]) => d.nome).join(', '))}</div>` : ''}`;
 }
+/* ---------- Setores do mercado: calculados pelo nome, nada muda nos dados ---------- */
+const SETORES = [ /* a ordem das regras importa: "molho de tomate" vem antes de "tomate" */
+  ['Mercearia', 'molho|extrato|leite condensado|creme de leite|leite de coco|suco de .* concentrado|milho de pipoca|milho verde|batata palha|farinha|massa de|canela|chocolate|oregano'],
+  ['Limpeza', 'detergente|sabao|amaciante|agua sanitaria|desinfetante|esponja|saco de lixo|multiuso|limpa|alvejante|bombril|la de aco'],
+  ['Higiene', 'papel higienico|sabonete|shampoo|xampu|condicionador|creme dental|pasta de dente|escova|desodorante|absorvente|fio dental|algodao'],
+  ['Padaria', 'pao|paes|bolo pronto|torrada|biscoito de polvilho'],
+  ['Frios e laticínios', 'leite|queijo|mussarela|presunto|manteiga|margarina|iogurte|requeijao|ovo|ovos'],
+  ['Açougue', 'carne|frango|peito|sobrecoxa|coxa|bife|linguica|salsicha|peixe|costela|bacon'],
+  ['Bebidas', 'suco|refrigerante|agua|cerveja|vinho'],
+  ['Hortifrúti', 'alface|tomate|cebola|alho|batata|cenoura|abobrinha|mandioca|limao|banana|maca|laranja|pimentao|couve|repolho|fruta|verdura|legume|cheiro verde|salsa|mamao|melancia|abacaxi|morango|pepino|beterraba'],
+  ['Mercearia', 'arroz|feijao|macarrao|acucar|sal|oleo|azeite|vinagre|cafe|fermento|goma|tapioca|aveia|mostarda|maionese|ketchup|catchup|biscoito|bolacha|tempero|massa']
+].map(([nome, re]) => [nome, new RegExp(`(^| )(${re})s?( |$)`)]);
+const ORDEM = ['Hortifrúti','Açougue','Frios e laticínios','Padaria','Mercearia','Bebidas','Limpeza','Higiene','Outros'];
+const setor = (nome) => { const t = semAcento(nome.split(' — ')[0]).replace(/[^a-z0-9]+/g, ' ').trim(); return (SETORES.find(([, re]) => re.test(t)) || ['Outros'])[0]; };
+const linhaItem = ([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`;
+function compras() {
+  const todos = lista(), faltam = todos.filter(([, d]) => !d.feito), pegos = todos.filter(([, d]) => d.feito);
+  const bloco = (titulo, itens) => `<h2 class="setor">${titulo}</h2><div class="itens">${itens.map(linhaItem).join('')}</div>`;
+  return ORDEM.map(n => { const l = faltam.filter(([, d]) => setor(d.nome) === n); return l.length ? bloco(n, l) : ''; }).join('')
+    + (pegos.length ? bloco('No carrinho', pegos) + `<button data-a="limpar">Limpar comprados (${pegos.length})</button>` : '')
+    + (todos.length ? '' : '<div class="sub">A lista está vazia.</div>');
+}
+
+/* ---------- Quem faz cada rotina ---------- */
+/* Depende das regras novas do Firebase: fica desligado até elas serem publicadas. */
+const COM_RESPONSAVEL = false;
+const nomes = () => { const n = visao().nomes; return {a: n?.a || 'Pessoa 1', b: n?.b || 'Pessoa 2'}; };
+function quemFaz(d, quando) {
+  if (!COM_RESPONSAVEL || !d.quem) return '';
+  const n = nomes(); if (d.quem === 'a' || d.quem === 'b') return n[d.quem];
+  if (d.quem === 'ab') return 'Os dois';
+  const vez = d.mes ? quando.getFullYear() * 12 + quando.getMonth() : Math.floor((Date.UTC(quando.getFullYear(), quando.getMonth(), quando.getDate()) / 864e5 + 3) / 7);
+  return n[vez % 2 ? 'b' : 'a'];
+}
+const opcoesQuem = (atual) => { const n = nomes(); return [['', 'Sem responsável'], ['a', n.a], ['b', n.b], ['ab', 'Os dois'], ['rev', 'Revezar (troca a cada semana ou mês)']].map(([v, t]) => `<option value="${v}" ${v === (atual || '') ? 'selected' : ''}>${esc(t)}</option>`).join(''); };
+
+/* ---------- Google Agenda: abre o compromisso já preenchido, a pessoa só toca em Salvar ---------- */
+function linkAgenda(d) {
+  const limpo = (t) => t.replace(/[-:]/g, '');
+  let datas;
+  if (d.hora) { const ini = new Date(`${d.data}T${d.hora}`), fim = new Date(ini.getTime() + 36e5); const f = (x) => limpo(iso(x)) + 'T' + String(x.getHours()).padStart(2, '0') + String(x.getMinutes()).padStart(2, '0') + '00'; datas = f(ini) + '/' + f(fim); }
+  else { const x = data(d.data); x.setDate(x.getDate() + 1); datas = limpo(d.data) + '/' + limpo(iso(x)); }
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(d.titulo) + '&dates=' + datas + '&ctz=America/Sao_Paulo';
+}
+
 function estado() {
   if (bloqueado) return 'Atenção: dados deste aparelho ilegíveis';
   if (!E.casa) return 'Só neste aparelho';
@@ -403,11 +454,12 @@ const TELAS = {
   },
   casa: () => { const atual = editando ? visao()[editando] : null; return `<h1>Rotinas da casa</h1><form id="${atual ? 'edita-' + esc(editando) : 'nova-tarefa'}" class="card">${atual ? '<h2>Editar rotina</h2>' : ''}<input id="t-nome" placeholder="Ex.: tirar o lixo" maxlength="80" aria-label="Nome da rotina" value="${atual ? esc(atual.nome) : ''}">
     <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}" ${atual && !atual.mes && atual.dias.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div>
-    <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric" value="${atual?.mes || ''}"></label><button class="pri">${atual ? 'Salvar alterações' : 'Adicionar rotina'}</button>${atual ? '<button type="button" data-a="nao-editar">Cancelar</button>' : ''}</form>
-    ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}</span><span class="linha"><button data-a="editar" data-id="${esc(id)}" aria-label="Editar ${esc(d.nome)}">Editar</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></span></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}`; },
-  agenda: () => `<h1>Compromissos</h1>${calendario()}<form id="novo-evento" class="card"><h2>Novo compromisso</h2><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
-    <label class="sub">Data<input id="e-data" type="date" value="${dia}"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
-    <h2>Próximos</h2>${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
+    <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric" value="${atual?.mes || ''}"></label>${COM_RESPONSAVEL ? `<label class="sub">Quem faz<select id="t-quem">${opcoesQuem(atual?.quem)}</select></label>` : ''}<button class="pri">${atual ? 'Salvar alterações' : 'Adicionar rotina'}</button>${atual ? '<button type="button" data-a="nao-editar">Cancelar</button>' : ''}</form>
+    ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}${quemFaz(d, new Date()) ? ' · ' + (d.quem === 'rev' ? 'vez de ' : '') + esc(quemFaz(d, new Date())) : ''}</span><span class="linha"><button data-a="editar" data-id="${esc(id)}" aria-label="Editar ${esc(d.nome)}">Editar</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></span></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}${COM_RESPONSAVEL ? `<form id="nomes" class="card"><h2>Nomes de vocês</h2><input id="n-a" maxlength="30" aria-label="Primeiro nome" placeholder="Primeiro nome" value="${esc(visao().nomes?.a || '')}"><input id="n-b" maxlength="30" aria-label="Segundo nome" placeholder="Segundo nome" value="${esc(visao().nomes?.b || '')}"><button>Salvar nomes</button></form>` : ''}`; },
+  agenda: () => { const cal = calendario(); const ev = mudando ? visao()[mudando] : null; const form = `<form id="${ev ? 'mudar-' + esc(mudando) : 'novo-evento'}" class="card"><h2>${ev ? 'Editar' : 'Novo'} compromisso</h2><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso" value="${ev ? esc(ev.titulo) : ''}">
+    <label class="sub">Data<input id="e-data" type="date" value="${ev ? esc(ev.data) : dia}"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time" value="${ev ? esc(ev.hora) : ''}"></label><button class="pri">${ev ? 'Salvar alterações' : 'Adicionar'}</button>${ev ? '<button type="button" data-a="nao-mudar">Cancelar</button>' : ''}</form>`;
+    return `<h1>Compromissos</h1>${ev ? form + cal : cal + form}
+    <h2>Próximos</h2>${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`; },
   receitas: () => `<h1>Receitas</h1><input id="busca" aria-label="Buscar receita" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}">
     <div class="linha">${FILTROS.map(f => `<button class="${f === filtro ? 'on' : ''}" data-a="filtro" data-id="${f}">${f}</button>`).join('')}</div><div id="res" style="display:contents">${resultados()}</div>`,
   receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '').replace('card receita', 'card receita detalhe')}
@@ -416,7 +468,7 @@ const TELAS = {
     <button data-a="ir" data-t="lista">Ver lista de compras</button>
     <h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
   lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Adicionar item" maxlength="80"><button class="pri">Incluir</button></form>
-    <div class="itens">${lista().map(([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`).join('')}</div>${lista().length ? '' : '<div class="sub">A lista está vazia.</div>'}`,
+    ${compras()}`,
   aparencia: () => telaAparencia(),
   config: () => `<h1>Ajustes</h1><div class="card"><h2>Aparência</h2><div class="sub">Estilo atual: ${TEMAS[ap.estilo].nome}</div><button class="pri" data-a="ir" data-t="aparencia">Escolher estilo e cores</button></div>
     <div class="card"><h2>Casal</h2><div class="sub">${esc(estado())}</div>${painelCasal()}</div>
@@ -502,7 +554,10 @@ function desenhar() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const {a, t, id} = b.dataset;
-  if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; editando = ''; scrollTo(0, 0); }
+  if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; editando = ''; mudando = ''; scrollTo(0, 0); }
+  if (a === 'mudar') { mudando = id; tela = 'agenda'; dia = visao()[id].data; mes = dia.slice(0, 7); scrollTo(0, 0); }
+  if (a === 'nao-mudar') mudando = '';
+  if (a === 'limpar' && confirm('Tirar os itens comprados da lista' + (E.casa ? ' dos dois?' : '?'))) lista().filter(([, d]) => d.feito).forEach(([k]) => operar({k:'del', id:k}));
   if (a === 'editar') { editando = id; scrollTo(0, 0); }
   if (a === 'nao-editar') editando = '';
   if (a === 'dia' || a === 'hoje') { dia = a === 'dia' ? id : iso(new Date()); mes = dia.slice(0, 7); const c = $('#e-data'); if (c) c.value = dia; }
@@ -554,15 +609,26 @@ document.addEventListener('submit', async (e) => {
     const dias = mes ? [] : [...e.target.querySelectorAll('[name=dia]:checked')].map(c => Number(c.value));
     if (!nome || (!mes && !dias.length)) return aviso('Escreva o nome e escolha os dias.');
     if (mes && (!Number.isInteger(mes) || mes < 1 || mes > 31)) return aviso('O dia do mês vai de 1 a 31.');
-    if (e.target.id === 'nova-tarefa') { if (operar({k:'por', id:'tarefa-' + novoId(), dados:{tipo:'tarefa', nome, dias, mes, feitoEm:''}})) e.target.reset(); }
+    const quem = $('#t-quem')?.value || '';
+    if (e.target.id === 'nova-tarefa') { if (operar({k:'por', id:'tarefa-' + novoId(), dados:{tipo:'tarefa', nome, dias, mes, feitoEm:'', ...(quem && {quem})}})) e.target.reset(); }
     else if (!visao()[editando]) { editando = ''; recado = 'Essa rotina foi apagada no outro aparelho.'; }
-    else if (operar({k:'campos', id:editando, campos:{nome, dias, mes}})) editando = '';
+    else if (operar({k:'campos', id:editando, campos:{nome, dias, mes, ...(COM_RESPONSAVEL && {quem})}})) editando = '';
     desenhar();
   }
-  if (e.target.id === 'novo-evento') {
+  if (e.target.id === 'novo-evento' || e.target.id.startsWith('mudar-')) {
     const titulo = $('#e-titulo').value.trim().slice(0, 80), data = $('#e-data').value, hora = $('#e-hora').value;
     if (!titulo || !data) return aviso('Escreva o compromisso e escolha a data.');
-    if (operar({k:'por', id:'evento-' + novoId(), dados:{tipo:'evento', titulo, data, hora}})) { e.target.reset(); dia = data; mes = data.slice(0, 7); $('#e-data').value = data; }
+    let ok = false;
+    if (e.target.id === 'novo-evento') ok = operar({k:'por', id:'evento-' + novoId(), dados:{tipo:'evento', titulo, data, hora}});
+    else if (!visao()[mudando]) { mudando = ''; recado = 'Esse compromisso foi apagado no outro aparelho.'; }
+    else if (operar({k:'campos', id:mudando, campos:{titulo, data, hora}})) { ok = true; mudando = ''; }
+    if (ok) { e.target.reset(); dia = data; mes = data.slice(0, 7); $('#e-data').value = data; }
+    desenhar();
+  }
+  if (e.target.id === 'nomes') {
+    const a = $('#n-a').value.trim().slice(0, 30), b = $('#n-b').value.trim().slice(0, 30);
+    if (!a || !b) return aviso('Escreva os dois nomes.');
+    if (operar({k:'por', id:'nomes', dados:{tipo:'nomes', a, b}})) recado = 'Nomes salvos.';
     desenhar();
   }
   if (e.target.id === 'entrar') {
@@ -592,9 +658,10 @@ async function importar(arquivo) {
       if (d?.tipo === 'item' && /^item-[a-z0-9-]{1,90}$/.test(id) && typeof d.nome === 'string' && d.nome && d.nome.length <= 80)
         ops.push({k:'criar', id, dados:{tipo:'item', nome:d.nome, feito:!!d.feito, em:Number.isInteger(d.em) ? d.em : Date.now()}});
       else if (d?.tipo === 'tarefa' && /^tarefa-[a-z0-9]{1,40}$/.test(id) && typeof d.nome === 'string' && d.nome && d.nome.length <= 80 && Array.isArray(d.dias) && d.dias.length <= 7 && d.dias.every(n => Number.isInteger(n) && n >= 0 && n <= 6) && Number.isInteger(d.mes) && d.mes >= 0 && d.mes <= 31)
-        ops.push({k:'criar', id, dados:{tipo:'tarefa', nome:d.nome, dias:d.dias, mes:d.mes, feitoEm:/^(\d{4}-\d\d-\d\d)?$/.test(d.feitoEm) ? d.feitoEm : ''}});
+        ops.push({k:'criar', id, dados:{tipo:'tarefa', nome:d.nome, dias:d.dias, mes:d.mes, feitoEm:/^(\d{4}-\d\d-\d\d)?$/.test(d.feitoEm) ? d.feitoEm : '', ...(COM_RESPONSAVEL && ['a','b','ab','rev'].includes(d.quem) && {quem:d.quem})}});
       else if (d?.tipo === 'evento' && /^evento-[a-z0-9]{1,40}$/.test(id) && typeof d.titulo === 'string' && d.titulo && d.titulo.length <= 80 && /^\d{4}-\d\d-\d\d$/.test(d.data) && /^(\d\d:\d\d)?$/.test(d.hora))
         ops.push({k:'criar', id, dados:{tipo:'evento', titulo:d.titulo, data:d.data, hora:d.hora}});
+      else if (COM_RESPONSAVEL && d?.tipo === 'nomes' && id === 'nomes' && typeof d.a === 'string' && d.a && d.a.length <= 30 && typeof d.b === 'string' && d.b && d.b.length <= 30) ops.push({k:'criar', id, dados:{tipo:'nomes', a:d.a, b:d.b}});
       else if (d?.tipo === 'receita' && PRONTAS.some(r => id === 'receita-' + r.id)) ops.push({k:'criar', id, dados:{tipo:'receita'}});
     }
     if (mudar(x => ops.forEach(op => { if (x.casa) x.fila.push({...op, n: novoId()}); else aplicar(x.docs, op); }))) { recado = `Cópia lida: ${ops.length} registros conferidos. O que já existia foi mantido.`; enviar(); }
@@ -724,6 +791,7 @@ window.addEventListener('offline', desenhar);
 setInterval(() => { if (!navigator.onLine) return; if (!nuvem) conectar(); else enviar(); }, 15000);
 window.addEventListener('hashchange', () => { if (lerConvite()) desenhar(); });
 lerConvite(); desenhar(); conectar();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(err => console.error(err));
 </script>
 </body>
 </html>
