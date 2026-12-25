@@ -21,6 +21,7 @@ button.on{background:var(--ativo);font-weight:700;box-shadow:inset 0 0 0 2px var
 input{background:var(--sup);color:var(--texto-sup);width:100%;min-width:0}
 input::placeholder{color:var(--texto-sup);opacity:.65}
 .alerta{background:var(--sup);color:var(--texto-sup);border:2px solid var(--destaque);border-radius:var(--raio);padding:12px}
+.qr{display:block;width:100%;max-width:280px;margin:0 auto;border-radius:8px}
 .codigo{font-family:monospace;font-size:1.25rem;user-select:all;overflow-wrap:anywhere}
 label.dia{display:inline-flex;align-items:center;gap:4px;background:var(--botao);color:var(--texto-sup);border-radius:var(--raio-b);padding:8px 10px}
 label.dia input{width:auto;min-height:0}
@@ -421,12 +422,68 @@ const TELAS = {
     <div class="card"><h2>Casal</h2><div class="sub">${esc(estado())}</div>${painelCasal()}</div>
     <div class="card"><h2>Cópia de segurança</h2><button data-a="exportar">Baixar cópia</button><label class="sub">Recuperar de uma cópia (só acrescenta, não apaga)<input type="file" id="arquivo" accept=".json,application/json"></label></div>`
 };
+/* QR code (versão 5, correção L, até 106 bytes), gerado no próprio aparelho: nada é enviado a sites de fora. */
+function qrMatriz(texto) {
+  const bytes = [...new TextEncoder().encode(texto)];
+  if (bytes.length > 106) return null;
+  let bits = '0100' + bytes.length.toString(2).padStart(8, '0') + bytes.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
+  bits = bits.slice(0, 864); bits += '0'.repeat((8 - bits.length % 8) % 8);
+  const dados = bits.match(/.{8}/g).map(b => parseInt(b, 2));
+  for (let i = 0; dados.length < 108; i++) dados.push(i % 2 ? 17 : 236);
+  const vezes = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const div = Array(26).fill(0); div[25] = 1;
+  for (let i = 0, raiz = 1; i < 26; i++, raiz = vezes(raiz, 2)) for (let j = 0; j < 26; j++) { div[j] = vezes(div[j], raiz); if (j < 25) div[j] ^= div[j + 1]; }
+  const resto = Array(26).fill(0);
+  for (const b of dados) { const f = b ^ resto.shift(); resto.push(0); div.forEach((c, i) => resto[i] ^= vezes(c, f)); }
+  const todos = [...dados, ...resto], N = 37;
+  const m = Array.from({length:N}, () => Array(N).fill(false)), fixo = Array.from({length:N}, () => Array(N).fill(false));
+  const por = (x, y, v) => { if (x >= 0 && x < N && y >= 0 && y < N) { m[y][x] = !!v; fixo[y][x] = true; } };
+  for (let i = 0; i < N; i++) { por(6, i, i % 2 === 0); por(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [N - 4, 3], [3, N - 4]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); por(cx + x, cy + y, d !== 2 && d !== 4); }
+  for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) por(30 + x, 30 + y, Math.max(Math.abs(x), Math.abs(y)) !== 1);
+  let r = 8; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); /* formato: correção L, máscara 0 */
+  const f = ((8 << 10) | r) ^ 0x5412, bit = (i) => (f >>> i) & 1;
+  for (let i = 0; i <= 5; i++) por(8, i, bit(i));
+  por(8, 7, bit(6)); por(8, 8, bit(7)); por(7, 8, bit(8));
+  for (let i = 9; i < 15; i++) por(14 - i, 8, bit(i));
+  for (let i = 0; i < 8; i++) por(N - 1 - i, 8, bit(i));
+  for (let i = 8; i < 15; i++) por(8, N - 15 + i, bit(i));
+  por(8, N - 8, 1);
+  let k = 0;
+  for (let dir = N - 1; dir >= 1; dir -= 2) {
+    if (dir === 6) dir = 5;
+    for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++) {
+      const x = dir - j, y = ((dir + 1) & 2) === 0 ? N - 1 - v : v;
+      if (fixo[y][x]) continue;
+      let preto = k < todos.length * 8 && ((todos[k >>> 3] >>> (7 - (k & 7))) & 1) === 1; k++;
+      m[y][x] = preto !== ((x + y) % 2 === 0);
+    }
+  }
+  return m;
+}
+function qrSvg(texto) {
+  const m = qrMatriz(texto); if (!m) return '';
+  const d = m.map((l, y) => l.map((v, x) => v ? `M${x + 4} ${y + 4}h1v1h-1z` : '').join('')).join('');
+  return `<svg class="qr" viewBox="0 0 45 45" role="img" aria-label="QR code do convite" shape-rendering="crispEdges"><rect width="45" height="45" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+const linkConvite = (codigo) => location.origin + location.pathname + '#convite=' + codigo;
+/* Quem chega pelo QR code precisa confirmar; o código sai do endereço na hora. */
+let chegou = '';
+function lerConvite() {
+  const c = location.hash.match(/^#convite=([A-Z2-9]{16})$/);
+  if (!c) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (E.casa) recado = 'Este aparelho já está conectado. Para entrar em outro casal, saia primeiro em Ajustes.';
+  else chegou = c[1];
+  return true;
+}
+
 function painelCasal() {
   if (!FIREBASE) return '<div class="sub">A sincronização ainda não foi configurada.</div>';
   if (!E.casa) return `<button class="pri" data-a="criar">Criar nosso casal (1º aparelho)</button>
     <form id="entrar" class="linha"><input id="codigo" aria-label="Código de convite" placeholder="Código do convite (2º aparelho)" autocomplete="off" autocapitalize="characters"><button class="pri">Entrar</button></form>`;
-  return `${convite ? `<div>Digite no outro aparelho (vale por 30 minutos, um único uso):<div class="codigo">${esc(convite)}</div></div>` : ''}
-    <button data-a="convidar">Gerar código para o outro aparelho</button>
+  return `${convite ? `<div>No outro celular, abra a câmera e aponte para o QR code. Vale por 30 minutos, um único uso.</div>${qrSvg(linkConvite(convite))}<div class="sub">A câmera não leu? Digite este código no outro aparelho:</div><div class="codigo">${esc(convite)}</div>` : ''}
+    <button data-a="convidar">Mostrar QR code para o outro aparelho</button>
     <button data-a="pausa">${E.pausado ? 'Retomar sincronização' : 'Pausar sincronização'}</button>
     <button data-a="remover">Remover o outro aparelho</button>
     <button data-a="sair">Sair do casal neste aparelho</button>`;
@@ -436,7 +493,7 @@ function desenhar() {
   vestir();
   const foco = document.activeElement?.id;
   const campos = [...document.querySelectorAll('#tela form')].map(f => [f.id, [...f.elements].map(c => [c.value, c.checked])]);
-  $('#tela').innerHTML = (bloqueado ? '<div class="alerta">Não consegui ler os dados guardados. Nada será sobrescrito. <button data-a="exportar">Baixar os dados brutos</button></div>' : '') + (recado ? `<div class="alerta">${esc(recado)} <button data-a="ok">Entendi</button></div>` : '') + (previa && tela !== 'aparencia' ? `<div class="barra-previa"><span>Prévia: ${TEMAS[previa].nome}</span><button class="pri" data-a="aplicar">Aplicar</button><button data-a="cancelar">Cancelar</button></div>` : '') + TELAS[tela]();
+  $('#tela').innerHTML = (bloqueado ? '<div class="alerta">Não consegui ler os dados guardados. Nada será sobrescrito. <button data-a="exportar">Baixar os dados brutos</button></div>' : '') + (recado ? `<div class="alerta">${esc(recado)} <button data-a="ok">Entendi</button></div>` : '') + (previa && tela !== 'aparencia' ? `<div class="barra-previa"><span>Prévia: ${TEMAS[previa].nome}</span><button class="pri" data-a="aplicar">Aplicar</button><button data-a="cancelar">Cancelar</button></div>` : '') + (chegou ? '<div class="alerta"><strong>Convite recebido.</strong><p>Conecte só se foi o seu par que mostrou este QR code. A lista, as rotinas e os compromissos deste aparelho passarão a ser compartilhados.</p><div class="linha"><button class="pri" data-a="aceitar">Conectar</button><button data-a="recusar">Agora não</button></div></div>' : '') + TELAS[tela]();
   campos.forEach(([id, v]) => { const f = document.getElementById(id); if (f) [...f.elements].forEach((c, i) => { if (v[i] && c.type !== 'file') { c.value = v[i][0]; c.checked = v[i][1]; } }); });
   if (foco) document.getElementById(foco)?.focus();
   $('#abas').innerHTML = [['inicio','Hoje'],['lista','Compras'],['casa','Casa'],['agenda','Agenda'],['receitas','Receitas']].map(([t, n]) => `<button class="${tela === t ? 'on' : ''}" data-a="ir" data-t="${t}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONES[t]}</svg><span>${n}</span></button>`).join('');
@@ -462,6 +519,8 @@ document.addEventListener('click', async (e) => {
   if (a === 'modo') { ap.modos[previa || ap.estilo] = id; guardarAparencia(); }
   if (a === 'original') { const n = previa || ap.estilo; delete ap.modos[n]; delete ap.cores[n + '-claro']; delete ap.cores[n + '-escuro']; guardarAparencia(); }
   if (a === 'ok') recado = '';
+  if (a === 'recusar') chegou = '';
+  if (a === 'aceitar') { const c = chegou; b.disabled = true; await tentar(async () => { if (!navigator.onLine) throw new Error('Precisa de internet para isso.'); await entrarCasal(c); chegou = ''; recado = 'Pronto! Aparelhos conectados.'; }); }
   if (a === 'exportar') exportar();
   if (a === 'criar') await tentar(criarCasal);
   if (a === 'convidar') await tentar(convidar);
@@ -663,7 +722,8 @@ window.addEventListener('storage', (e) => { if (e.key === CHAVE && e.newValue) {
 window.addEventListener('online', () => { if (E.casa && !nuvem) conectar(); else enviar(); desenhar(); });
 window.addEventListener('offline', desenhar);
 setInterval(() => { if (!navigator.onLine) return; if (!nuvem) conectar(); else enviar(); }, 15000);
-desenhar(); conectar();
+window.addEventListener('hashchange', () => { if (lerConvite()) desenhar(); });
+lerConvite(); desenhar(); conectar();
 </script>
 </body>
 </html>
