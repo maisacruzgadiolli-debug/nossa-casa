@@ -26,6 +26,8 @@ label.dia input{width:auto;min-height:0}
 .item{display:flex;gap:8px}
 .item>button:first-child{flex:1;text-align:left;background:#fff}
 .feito{text-decoration:line-through;opacity:.6}
+.ing{display:flex;align-items:center;gap:10px;min-height:40px}
+.ing input{width:22px;height:22px;min-height:0;flex:none}
 .sub{font-size:.85rem;opacity:.75}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #EADBCB}
 nav button{flex:1;min-width:0;max-width:110px;background:transparent;padding:6px 2px;font-size:.8rem}
@@ -46,22 +48,48 @@ const FIREBASE = {
   appId: "1:238627807043:web:d979ca6fa78e84b3a719f6"
 };
 
-const R = (id, nome, cat, info, ing, passos) => ({id, nome, cat, info, ing: ing.split('; '), passos: passos.split('. ').map(p => p.replace(/\.$/, '') + '.')});
+/* Ingrediente: "Nome~quantidade". O nome é o que vai para a lista de compras. */
+const R = (id, nome, cat, info, ing, passos) => ({id, nome, cat, info, ing: ing.split('; ').map(i => i.split('~')), passos: passos.split('. ').map(p => p.replace(/\.$/, '') + '.')});
 const PRONTAS = [
- R('estrogonofe','Estrogonofe de frango','Jantar','cerca de 35 min · 2 porções','300 g de peito de frango; 1 cebola média; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal; 2 colheres (sopa) de molho de tomate; 1 caixinha (200 g) de creme de leite','Corte o frango em cubos pequenos, sem lavar a carne crua, e tempere com o sal. Aqueça o óleo e refogue a cebola. Junte o frango e cozinhe por cerca de 10 a 15 minutos, mexendo. Corte o maior pedaço: não pode haver parte rosada nem translúcida (com termômetro, pelo menos 74 °C no centro). Junte o molho de tomate e cozinhe por mais 5 minutos. Desligue e misture o creme de leite'),
- R('carne-batata','Carne moída com batata','Almoço','cerca de 40 min · 2 porções','300 g de carne moída; 2 batatas médias; 1 cebola; 1 dente de alho; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal; 2 colheres (sopa) de molho de tomate; 1 xícara de água','Refogue a cebola e o alho no óleo. Junte a carne e o sal e cozinhe, soltando bem, até não restar parte rosada. Acrescente a batata em cubos, o molho e a água. Tampe e cozinhe por cerca de 15 a 20 minutos, até a batata ficar macia. Se secar antes, junte um pouco de água quente'),
- R('arroz','Arroz branco soltinho','Almoço','cerca de 25 min · 4 porções','1 xícara de arroz; 2 xícaras de água quente; 1 dente de alho; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal','Refogue o alho no óleo. Junte o arroz e mexa por 1 minuto. Acrescente a água e o sal. Deixe ferver, baixe o fogo e tampe parcialmente. Cozinhe por cerca de 15 minutos, até secar. Desligue, tampe e espere 5 minutos'),
- R('feijao','Feijão na panela de pressão','Almoço','cerca de 1 h (mais o molho) · 6 porções','2 xícaras de feijão; 6 xícaras de água; 2 dentes de alho; 1 colher (sopa) de óleo; 1 folha de louro; 1 colher (chá) de sal','Escolha e lave o feijão e, se puder, deixe de molho por 8 horas. Confira a borracha e a válvula da panela e não passe do limite de enchimento do fabricante. Cozinhe com a água e o louro por cerca de 25 a 30 minutos depois de pegar pressão. Desligue e espere a pressão sair sozinha antes de abrir. Se ainda estiver duro, cozinhe mais um pouco. Refogue o alho no óleo, junte ao feijão com o sal e ferva por 10 minutos'),
- R('frango-forno','Frango assado com batata','Jantar','cerca de 1 h 15 · 3 porções','6 sobrecoxas de frango (cerca de 1 kg); 3 batatas médias; 2 dentes de alho; Suco de 1 limão; 1 colher (chá) de sal; 2 colheres (sopa) de azeite','Tempere o frango com alho, limão e sal, sem lavar a carne crua, e guarde na geladeira se não for assar logo. Aqueça o forno a 200 °C. Coloque o frango e as batatas em cubos na forma e regue com azeite. Asse por cerca de 50 a 60 minutos, virando na metade. Confira a parte mais grossa, junto ao osso: o caldo deve sair claro e sem parte rosada (com termômetro, pelo menos 74 °C). Se não estiver, volte ao forno'),
- R('macarrao','Macarrão ao molho de tomate','Jantar','cerca de 25 min · 2 porções','200 g de macarrão; 2 litros de água; 1 colher (sopa) de sal para a água; 1 sachê (300 g) de molho de tomate; 1 cebola; 1 dente de alho; 1 colher (sopa) de óleo; Queijo ralado a gosto','Ferva a água com sal e cozinhe o macarrão pelo tempo indicado na embalagem. Enquanto isso, refogue a cebola e o alho no óleo. Junte o molho e aqueça por 5 minutos. Escorra a massa, misture e finalize com queijo'),
- R('omelete','Omelete de queijo','Café rápido','cerca de 10 min · 2 porções','4 ovos; 100 g de queijo; 1 colher (sopa) de manteiga; 1/4 colher (chá) de sal','Bata os ovos com o sal. Aqueça a manteiga em fogo baixo e despeje os ovos. Coloque o queijo, dobre e cozinhe dos dois lados até o ovo ficar firme, sem parte líquida'),
- R('panqueca','Panqueca simples','Café rápido','cerca de 25 min · 6 unidades','1 ovo; 1 xícara (240 ml) de leite; 1 xícara de farinha de trigo; 1/4 colher (chá) de sal; Óleo para untar','Bata tudo no liquidificador. Aqueça e unte a frigideira. Despeje uma concha pequena e espalhe. Doure por cerca de 1 a 2 minutos de cada lado. Recheie como quiser'),
- R('tapioca','Tapioca com queijo','Café rápido','cerca de 10 min · 2 unidades','6 colheres (sopa) de goma de tapioca hidratada; 4 fatias de queijo','Peneire metade da goma numa frigideira quente. Espere unir, por cerca de 1 minuto, e vire. Recheie com queijo e dobre. Repita com o restante'),
- R('pao-chapa','Pão na chapa','Café rápido','cerca de 10 min · 2 porções','2 pães franceses; 2 colheres (chá) de manteiga','Abra os pães e passe a manteiga. Doure na frigideira em fogo baixo, com a manteiga para baixo'),
- R('sopa','Sopa de legumes','Jantar','cerca de 45 min · 4 porções','2 batatas; 2 cenouras; 1 abobrinha; 1 cebola; 1 colher (sopa) de óleo; 1,5 litro de água; 1 colher (chá) de sal','Lave e pique os legumes. Refogue a cebola no óleo. Junte a cenoura e a batata, a água e o sal. Cozinhe por cerca de 15 minutos. Junte a abobrinha e cozinhe mais 10 minutos, até tudo ficar macio'),
- R('bolo-cenoura','Bolo de cenoura','Sobremesas','cerca de 1 h · 12 fatias','3 cenouras médias (cerca de 300 g); 3 ovos; 1 xícara (240 ml) de óleo; 2 xícaras de açúcar; 2 xícaras de farinha de trigo; 1 colher (sopa) de fermento em pó','Aqueça o forno a 180 °C e unte uma forma de cerca de 24 cm. Bata a cenoura, os ovos e o óleo no liquidificador. Despeje numa tigela e misture o açúcar e a farinha. Junte o fermento por último. Asse por cerca de 40 a 50 minutos. Está pronto quando um palito sair limpo do centro'),
- R('brigadeiro','Brigadeiro de panela','Sobremesas','cerca de 20 min, mais esfriar · 4 porções','1 lata (395 g) de leite condensado; 3 colheres (sopa) de chocolate em pó; 1 colher (sopa) de manteiga','Leve tudo ao fogo baixo. Mexa sem parar por cerca de 10 a 15 minutos, até desgrudar do fundo. Passe para um prato e espere esfriar, pois queima a boca quando quente')
+ R('estrogonofe','Estrogonofe de frango','Jantar','cerca de 35 min · 2 porções','Peito de frango~300 g; Cebola~1 média; Óleo~1 colher (sopa); Sal~1/2 colher (chá); Molho de tomate~2 colheres (sopa); Creme de leite~1 caixinha (200 g)','Corte o frango em cubos pequenos, sem lavar a carne crua, e tempere com o sal. Aqueça o óleo e refogue a cebola. Junte o frango e cozinhe por cerca de 10 a 15 minutos, mexendo. Corte o maior pedaço: não pode haver parte rosada nem translúcida (com termômetro, pelo menos 74 °C no centro). Junte o molho de tomate e cozinhe por mais 5 minutos. Desligue e misture o creme de leite'),
+ R('carne-batata','Carne moída com batata','Almoço','cerca de 40 min · 2 porções','Carne moída~300 g; Batata~2 médias; Cebola~1; Alho~1 dente; Óleo~1 colher (sopa); Sal~1/2 colher (chá); Molho de tomate~2 colheres (sopa); Água~1 xícara','Refogue a cebola e o alho no óleo. Junte a carne e o sal e cozinhe, soltando bem, até não restar parte rosada. Acrescente a batata em cubos, o molho e a água. Tampe e cozinhe por cerca de 15 a 20 minutos, até a batata ficar macia. Se secar antes, junte um pouco de água quente'),
+ R('arroz','Arroz branco soltinho','Almoço','cerca de 25 min · 4 porções','Arroz~1 xícara; Água~2 xícaras, quente; Alho~1 dente; Óleo~1 colher (sopa); Sal~1/2 colher (chá)','Refogue o alho no óleo. Junte o arroz e mexa por 1 minuto. Acrescente a água e o sal. Deixe ferver, baixe o fogo e tampe parcialmente. Cozinhe por cerca de 15 minutos, até secar. Desligue, tampe e espere 5 minutos'),
+ R('feijao','Feijão na panela de pressão','Almoço','cerca de 1 h (mais o molho) · 6 porções','Feijão~2 xícaras; Água~6 xícaras; Alho~2 dentes; Óleo~1 colher (sopa); Louro~1 folha; Sal~1 colher (chá)','Escolha e lave o feijão e, se puder, deixe de molho por 8 horas. Confira a borracha e a válvula da panela e não passe do limite de enchimento do fabricante. Cozinhe com a água e o louro por cerca de 25 a 30 minutos depois de pegar pressão. Desligue e espere a pressão sair sozinha antes de abrir. Se ainda estiver duro, cozinhe mais um pouco. Refogue o alho no óleo, junte ao feijão com o sal e ferva por 10 minutos'),
+ R('frango-forno','Frango assado com batata','Jantar','cerca de 1 h 15 · 3 porções','Sobrecoxa de frango~6 (cerca de 1 kg); Batata~3 médias; Alho~2 dentes; Limão~1; Sal~1 colher (chá); Azeite~2 colheres (sopa)','Tempere o frango com alho, suco de limão e sal, sem lavar a carne crua, e guarde na geladeira se não for assar logo. Aqueça o forno a 200 °C. Coloque o frango e as batatas em cubos na forma e regue com azeite. Asse por cerca de 50 a 60 minutos, virando na metade. Confira a parte mais grossa, junto ao osso: o caldo deve sair claro e sem parte rosada (com termômetro, pelo menos 74 °C). Se não estiver, volte ao forno'),
+ R('macarrao','Macarrão ao molho de tomate','Jantar','cerca de 25 min · 2 porções','Macarrão~200 g; Água~2 litros; Sal~1 colher (sopa), para a água; Molho de tomate~1 sachê (300 g); Cebola~1; Alho~1 dente; Óleo~1 colher (sopa); Queijo ralado~a gosto','Ferva a água com sal e cozinhe o macarrão pelo tempo indicado na embalagem. Enquanto isso, refogue a cebola e o alho no óleo. Junte o molho e aqueça por 5 minutos. Escorra a massa, misture e finalize com queijo'),
+ R('omelete','Omelete de queijo','Café rápido','cerca de 10 min · 2 porções','Ovo~4; Queijo mussarela~100 g; Manteiga~1 colher (sopa); Sal~1/4 colher (chá)','Bata os ovos com o sal. Aqueça a manteiga em fogo baixo e despeje os ovos. Coloque o queijo, dobre e cozinhe dos dois lados até o ovo ficar firme, sem parte líquida'),
+ R('panqueca','Panqueca simples','Café rápido','cerca de 25 min · 6 unidades','Ovo~1; Leite~1 xícara (240 ml); Farinha de trigo~1 xícara; Sal~1/4 colher (chá); Óleo~para untar','Bata tudo no liquidificador. Aqueça e unte a frigideira. Despeje uma concha pequena e espalhe. Doure por cerca de 1 a 2 minutos de cada lado. Recheie como quiser'),
+ R('tapioca','Tapioca com queijo','Café rápido','cerca de 10 min · 2 unidades','Goma de tapioca~6 colheres (sopa); Queijo mussarela~4 fatias','Peneire metade da goma numa frigideira quente. Espere unir, por cerca de 1 minuto, e vire. Recheie com queijo e dobre. Repita com o restante'),
+ R('pao-chapa','Pão na chapa','Café rápido','cerca de 10 min · 2 porções','Pão francês~2; Manteiga~2 colheres (chá)','Abra os pães e passe a manteiga. Doure na frigideira em fogo baixo, com a manteiga para baixo'),
+ R('sopa','Sopa de legumes','Jantar','cerca de 45 min · 4 porções','Batata~2; Cenoura~2; Abobrinha~1; Cebola~1; Óleo~1 colher (sopa); Água~1,5 litro; Sal~1 colher (chá)','Lave e pique os legumes. Refogue a cebola no óleo. Junte a cenoura e a batata, a água e o sal. Cozinhe por cerca de 15 minutos. Junte a abobrinha e cozinhe mais 10 minutos, até tudo ficar macio'),
+ R('bolo-cenoura','Bolo de cenoura','Sobremesas','cerca de 1 h · 12 fatias','Cenoura~3 médias (cerca de 300 g); Ovo~3; Óleo~1 xícara (240 ml); Açúcar~2 xícaras; Farinha de trigo~2 xícaras; Fermento em pó~1 colher (sopa)','Aqueça o forno a 180 °C e unte uma forma de cerca de 24 cm. Bata a cenoura, os ovos e o óleo no liquidificador. Despeje numa tigela e misture o açúcar e a farinha. Junte o fermento por último. Asse por cerca de 40 a 50 minutos. Está pronto quando um palito sair limpo do centro'),
+ R('brigadeiro','Brigadeiro de panela','Sobremesas','cerca de 20 min, mais esfriar · 4 porções','Leite condensado~1 lata (395 g); Chocolate em pó~3 colheres (sopa); Manteiga~1 colher (sopa)','Leve tudo ao fogo baixo. Mexa sem parar por cerca de 10 a 15 minutos, até desgrudar do fundo. Passe para um prato e espere esfriar, pois queima a boca quando quente'),
+ R('frango-grelhado','Filé de frango grelhado','Almoço','cerca de 25 min · 2 porções','Peito de frango~2 filés (300 g); Alho~1 dente; Limão~1/2; Sal~1/2 colher (chá); Azeite~1 colher (sopa)','Tempere os filés com alho, limão e sal, sem lavar a carne crua. Aqueça o azeite na frigideira. Grelhe em fogo médio por cerca de 6 a 8 minutos de cada lado. Corte a parte mais grossa: não pode haver parte rosada (pelo menos 74 °C no centro)'),
+ R('bife-acebolado','Bife acebolado','Almoço','cerca de 20 min · 2 porções','Bife de carne~300 g; Cebola~2; Alho~1 dente; Óleo~1 colher (sopa); Sal~1/2 colher (chá)','Tempere os bifes com alho e sal. Aqueça bem o óleo e doure os bifes dos dois lados. Reserve. Na mesma frigideira, refogue a cebola em rodelas até murchar e sirva por cima'),
+ R('linguica','Linguiça acebolada','Jantar','cerca de 30 min · 2 porções','Linguiça~400 g; Cebola~2; Água~1/2 xícara','Coloque a linguiça com a água na frigideira e tampe. Cozinhe por cerca de 15 minutos. Destampe e deixe dourar, virando, até não restar parte rosada por dentro. Junte a cebola e refogue até dourar'),
+ R('escondidinho','Escondidinho de carne','Jantar','cerca de 1 h · 4 porções','Mandioca~800 g; Carne moída~400 g; Cebola~1; Alho~2 dentes; Leite~1/2 xícara; Manteiga~1 colher (sopa); Queijo mussarela~150 g; Sal~1 colher (chá)','Cozinhe a mandioca até ficar bem macia, tire os fios e amasse com o leite, a manteiga e metade do sal. Refogue a cebola e o alho, junte a carne e o restante do sal e cozinhe até não restar parte rosada. Monte numa travessa a carne e depois o purê. Cubra com o queijo e leve ao forno a 200 °C por cerca de 20 minutos'),
+ R('strogonoff-carne','Estrogonofe de carne','Jantar','cerca de 35 min · 3 porções','Carne em tiras~400 g; Cebola~1; Óleo~1 colher (sopa); Molho de tomate~3 colheres (sopa); Mostarda~1 colher (chá); Creme de leite~1 caixinha (200 g); Batata palha~a gosto; Sal~1/2 colher (chá)','Aqueça bem o óleo e doure a carne aos poucos. Junte a cebola e o sal e refogue. Acrescente o molho e a mostarda e cozinhe por cerca de 10 minutos. Desligue, misture o creme de leite e sirva com batata palha'),
+ R('risoto-frango','Arroz de forno com frango','Almoço','cerca de 30 min · 4 porções','Arroz cozido~3 xícaras; Frango cozido e desfiado~2 xícaras; Molho de tomate~1 sachê (300 g); Milho verde~1 lata; Creme de leite~1 caixinha (200 g); Queijo mussarela~150 g','Aqueça o forno a 200 °C. Misture o arroz, o frango já bem cozido, o molho, o milho e o creme de leite. Coloque numa travessa e cubra com o queijo. Asse por cerca de 20 minutos, até esquentar bem no centro e dourar'),
+ R('lasanha','Lasanha à bolonhesa','Jantar','cerca de 1 h 15 · 6 porções','Massa de lasanha~500 g; Carne moída~500 g; Molho de tomate~2 sachês (600 g); Presunto~200 g; Queijo mussarela~300 g; Cebola~1; Alho~2 dentes; Sal~a gosto','Refogue a cebola e o alho, junte a carne e cozinhe até não restar parte rosada. Acrescente o molho e o sal. Prepare a massa como manda a embalagem. Monte camadas de molho, massa, presunto e queijo, terminando em molho e queijo. Asse a 200 °C por cerca de 30 a 40 minutos'),
+ R('mac-queijo','Macarrão com queijo','Jantar','cerca de 25 min · 3 porções','Macarrão~250 g; Leite~1 xícara; Creme de leite~1 caixinha (200 g); Queijo mussarela~200 g; Manteiga~1 colher (sopa); Sal~a gosto','Cozinhe o macarrão em água com sal e escorra. Na mesma panela derreta a manteiga, junte o leite e o creme de leite. Acrescente o queijo e mexa em fogo baixo até derreter. Misture a massa'),
+ R('pure','Purê de batata','Almoço','cerca de 30 min · 3 porções','Batata~4; Leite~1/2 xícara; Manteiga~2 colheres (sopa); Sal~1/2 colher (chá)','Cozinhe as batatas até ficarem macias. Amasse ainda quentes. Leve ao fogo baixo com a manteiga, o leite e o sal e mexa até ficar cremoso'),
+ R('farofa','Farofa de ovo','Almoço','cerca de 15 min · 4 porções','Farinha de mandioca~2 xícaras; Ovo~2; Cebola~1; Manteiga~2 colheres (sopa); Sal~1/2 colher (chá)','Refogue a cebola na manteiga. Junte os ovos e mexa até ficarem firmes. Acrescente a farinha e o sal e mexa em fogo baixo por 3 minutos'),
+ R('vinagrete','Vinagrete','Almoço','cerca de 15 min · 4 porções','Tomate~3; Cebola~1; Pimentão~1/2; Vinagre~3 colheres (sopa); Azeite~2 colheres (sopa); Sal~1/2 colher (chá)','Lave bem os legumes. Pique tudo em cubos pequenos. Misture com o vinagre, o azeite e o sal. Guarde na geladeira até servir'),
+ R('ovos-mexidos','Ovos mexidos cremosos','Café rápido','cerca de 8 min · 2 porções','Ovo~4; Manteiga~1 colher (sopa); Sal~1/4 colher (chá)','Derreta a manteiga em fogo baixo. Junte os ovos e o sal. Mexa devagar até ficarem cremosos e firmes, sem parte líquida'),
+ R('vitamina','Vitamina de banana','Café rápido','cerca de 5 min · 2 copos','Banana~2; Leite~2 xícaras; Aveia~2 colheres (sopa)','Bata tudo no liquidificador e sirva na hora'),
+ R('misto','Misto quente','Lanches','cerca de 10 min · 2 unidades','Pão de forma~4 fatias; Presunto~2 fatias; Queijo mussarela~4 fatias; Manteiga~1 colher (sopa)','Monte o pão com queijo e presunto. Passe manteiga por fora. Doure em fogo baixo dos dois lados até o queijo derreter'),
+ R('pao-queijo','Pão de queijo de frigideira','Lanches','cerca de 15 min · 2 porções','Goma de tapioca~3 colheres (sopa); Ovo~1; Queijo ralado~3 colheres (sopa); Requeijão~1 colher (sopa)','Misture tudo até ficar homogêneo. Despeje numa frigideira antiaderente em fogo baixo. Tampe, doure de um lado, vire e cozinhe até firmar'),
+ R('cachorro-quente','Cachorro-quente de panela','Lanches','cerca de 25 min · 6 unidades','Salsicha~6; Pão de cachorro-quente~6; Molho de tomate~1 sachê (300 g); Cebola~1; Milho verde~1 lata; Batata palha~a gosto','Refogue a cebola, junte o molho e a salsicha e cozinhe por cerca de 10 minutos, até ferver e esquentar bem. Junte o milho. Sirva nos pães com batata palha'),
+ R('pizza','Pizza de frigideira','Lanches','cerca de 25 min · 1 pizza','Farinha de trigo~1 xícara; Ovo~1; Leite~1/3 xícara; Fermento em pó~1 colher (chá); Molho de tomate~3 colheres (sopa); Queijo mussarela~150 g; Tomate~1; Orégano~a gosto','Misture a farinha, o ovo, o leite e o fermento. Espalhe numa frigideira untada em fogo baixo e tampe até firmar. Vire, cubra com molho, queijo e tomate. Tampe até o queijo derreter e finalize com orégano'),
+ R('pipoca','Pipoca de panela','Lanches','cerca de 10 min · 3 porções','Milho de pipoca~1/2 xícara; Óleo~2 colheres (sopa); Sal~a gosto','Aqueça o óleo com o milho numa panela grande com tampa. Balance de vez em quando. Desligue quando os estouros ficarem espaçados e tempere com sal'),
+ R('bolo-chocolate','Bolo de chocolate','Sobremesas','cerca de 55 min · 12 fatias','Ovo~3; Açúcar~1 e 1/2 xícara; Farinha de trigo~2 xícaras; Chocolate em pó~1 xícara; Óleo~1/2 xícara; Leite~1 xícara; Fermento em pó~1 colher (sopa)','Aqueça o forno a 180 °C e unte a forma. Bata os ovos, o açúcar e o óleo. Junte o chocolate, a farinha e o leite. Misture o fermento por último. Asse por cerca de 35 a 45 minutos, até o palito sair limpo'),
+ R('pudim','Pudim de leite','Sobremesas','cerca de 1 h 40, mais gelar · 8 porções','Leite condensado~1 lata (395 g); Leite~a mesma medida da lata; Ovo~3; Açúcar~1 xícara, para a calda','Derreta o açúcar em fogo baixo até dourar e espalhe na forma, com cuidado porque queima. Bata o leite condensado, o leite e os ovos. Despeje na forma e cubra com papel-alumínio. Asse em banho-maria a 180 °C por cerca de 1 h 15, até firmar. Espere esfriar e gele por pelo menos 4 horas antes de desenformar'),
+ R('mousse','Mousse de maracujá','Sobremesas','cerca de 10 min, mais gelar · 6 porções','Leite condensado~1 lata (395 g); Creme de leite~1 caixinha (200 g); Suco de maracujá concentrado~1 xícara','Bata tudo no liquidificador por 3 minutos. Despeje nas taças e gele por pelo menos 2 horas'),
+ R('banana-canela','Banana com canela','Sobremesas','cerca de 10 min · 2 porções','Banana~2; Manteiga~1 colher (sopa); Açúcar~1 colher (sopa); Canela em pó~a gosto','Corte as bananas ao meio. Doure na manteiga dos dois lados. Polvilhe açúcar e canela')
 ];
+const FILTROS = ['Todas','Salvas','Almoço','Jantar','Café rápido','Lanches','Sobremesas'];
+/* Coisas que quase sempre já há em casa: vêm desmarcadas. */
+const DESPENSA = ['Sal','Óleo','Água'];
 const TEMAS = {'Rosé':['#FBF6EF','#F4DEDC','#F4C9C4','#F0E2D3','#8A4B45','#4A332A'],'Sálvia':['#F7F7F0','#E1E9DC','#C9D9C0','#E8E6D8','#4F6B4A','#33402F'],'Azul sereno':['#F5F7FA','#DCE6F0','#C3D5E8','#E4E8EE','#3F5F85','#2C3A4C'],'Terracota':['#FCF5EE','#F6DFCF','#F0C6AA','#F1E3D4','#9A4A2A','#4A2F22']};
 
 const CHAVE = 'cozinha-v2';
@@ -78,7 +106,7 @@ function carregar() {
 let E = carregar();
 let tema = 'Rosé'; try { tema = JSON.parse(localStorage.getItem('cozinha-tema')) || tema; } catch {}
 let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
-let tela = 'inicio', aberta = null, busca = '';
+let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas';
 
 /* Só considera salvo o que foi realmente gravado no aparelho. */
 function mudar(fn) {
@@ -106,7 +134,7 @@ function operar(op) {
 }
 const lista = () => Object.entries(visao()).filter(([, d]) => d.tipo === 'item').sort((a, b) => a[1].em - b[1].em);
 const salvas = () => { const d = visao(); return PRONTAS.filter(r => d['receita-' + r.id]); };
-const acha = (r) => semAcento(r.nome + ' ' + r.cat + ' ' + r.ing.join(' ')).includes(semAcento(busca.trim()));
+const acha = (r) => semAcento(r.nome + ' ' + r.cat + ' ' + r.ing.map(i => i[0]).join(' ')).includes(semAcento(busca.trim()));
 const SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const br = (t) => t.split('-').reverse().join('/');
@@ -137,11 +165,22 @@ const cartao = (r) => `<div class="card"><h2>${esc(r.nome)}</h2><div class="sub"
   <div class="linha"><button data-a="abrir" data-id="${r.id}">Ver receita</button>
   <button class="${visao()['receita-' + r.id] ? '' : 'pri'}" data-a="guardar" data-id="${r.id}">${visao()['receita-' + r.id] ? 'Salva ✓' : 'Salvar'}</button></div></div>`;
 const resultados = () => {
-  const base = tela === 'buscar' ? PRONTAS : salvas();
+  const base = filtro === 'Todas' ? PRONTAS : filtro === 'Salvas' ? salvas() : PRONTAS.filter(r => r.cat === filtro);
   const l = base.filter(acha);
-  if (l.length) return l.map(cartao).join('');
-  return `<div class="sub">${base.length ? 'Nada encontrado. Tente um ingrediente.' : 'Você ainda não salvou receitas. Toque em Buscar receita.'}</div>`;
+  if (l.length) return `<div class="sub">${l.length} receita${l.length > 1 ? 's' : ''}</div>` + l.map(cartao).join('');
+  return `<div class="sub">${filtro === 'Salvas' && !salvas().length ? 'Você ainda não salvou receitas.' : 'Nada encontrado. Tente outro ingrediente ou toque em Todas.'}</div>`;
 };
+function paraCompras(r, escolhidos) {
+  const novos = [], ja = [];
+  for (const i of escolhidos) {
+    const [nome, qtd] = r.ing[i], id = idItem(nome), atual = visao()[id];
+    if (atual && !atual.feito) { ja.push(atual.nome); continue; }
+    const texto = `${nome} — ${qtd}`.slice(0, 80);
+    if (!operar({k:'por', id, dados:{tipo:'item', nome:texto, feito:false, em:Date.now() + novos.length}})) return;
+    novos.push(nome);
+  }
+  recado = (novos.length ? `${novos.length} ite${novos.length > 1 ? 'ns foram' : 'm foi'} para Compras.` : 'Nada novo foi adicionado.') + (ja.length ? ` Já estavam na lista (confira a quantidade): ${ja.join(', ')}.` : '');
+}
 
 const TELAS = {
   inicio: () => {
@@ -162,10 +201,13 @@ const TELAS = {
   agenda: () => `<h1>Compromissos</h1><form id="novo-evento" class="card"><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
     <label class="sub">Data<input id="e-data" type="date"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
     ${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
-  buscar: () => `<h1>Buscar receita</h1><input id="busca" aria-label="Buscar" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}"><div id="res" style="display:contents">${resultados()}</div>`,
-  receitas: () => `<h1>Minhas receitas</h1><input id="busca" aria-label="Buscar nas salvas" placeholder="Nome ou ingrediente" value="${esc(busca)}"><div id="res" style="display:contents">${resultados()}</div><button class="pri" data-a="ir" data-t="buscar">+ Buscar nova receita</button>`,
+  receitas: () => `<h1>Receitas</h1><input id="busca" aria-label="Buscar receita" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}">
+    <div class="linha">${FILTROS.map(f => `<button class="${f === filtro ? 'on' : ''}" data-a="filtro" data-id="${f}">${f}</button>`).join('')}</div><div id="res" style="display:contents">${resultados()}</div>`,
   receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '')}
-    <h2>Ingredientes</h2><div>${r.ing.map(i => `<div>${esc(i)}</div>`).join('')}</div><h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
+    <h2>Ingredientes</h2><div class="sub">Desmarque o que já tem em casa.</div>
+    <form id="ing-${r.id}" class="card ingredientes">${r.ing.map(([n, q], i) => n === 'Água' ? `<div>${esc(n)} — ${esc(q)}</div>` : `<label class="ing"><input type="checkbox" name="ing" value="${i}" ${DESPENSA.includes(n) ? '' : 'checked'}><span>${esc(n)} — ${esc(q)}</span></label>`).join('')}<button class="pri">Adicionar marcados às compras</button></form>
+    <button data-a="ir" data-t="lista">Ver lista de compras</button>
+    <h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
   lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Adicionar item" maxlength="80"><button class="pri">Incluir</button></form>
     ${lista().map(([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`).join('') || '<div class="sub">A lista está vazia.</div>'}`,
   config: () => `<h1>Ajustes</h1><div class="card"><h2>Cores</h2><div class="linha">${Object.keys(TEMAS).map(n => `<button class="${n === tema ? 'on' : ''}" data-a="tema" data-id="${n}">${n}</button>`).join('')}</div></div>
@@ -198,6 +240,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const {a, t, id} = b.dataset;
   if (a === 'ir') { tela = t; busca = ''; scrollTo(0, 0); }
+  if (a === 'filtro') filtro = id;
   if (a === 'abrir') { aberta = id; tela = 'receita'; scrollTo(0, 0); }
   if (a === 'guardar') { const k = 'receita-' + id; if (!visao()[k]) operar({k:'por', id:k, dados:{tipo:'receita'}}); else if (confirm('Remover das receitas salvas?')) operar({k:'del', id:k}); }
   if (a === 'marcar') operar({k:'feito', id, feito: !visao()[id].feito});
@@ -225,6 +268,12 @@ document.addEventListener('submit', async (e) => {
     else ok = operar({k:'por', id, dados:{tipo:'item', nome, feito:false, em:Date.now()}});
     if (ok) $('#novo').value = '';
     desenhar(); $('#novo').focus();
+  }
+  if (e.target.id.startsWith('ing-')) {
+    const r = PRONTAS.find(x => 'ing-' + x.id === e.target.id);
+    const marcados = [...e.target.querySelectorAll('[name=ing]:checked')].map(c => Number(c.value));
+    if (!marcados.length) return aviso('Marque pelo menos um ingrediente.');
+    paraCompras(r, marcados); desenhar(); scrollTo(0, 0);
   }
   if (e.target.id === 'nova-tarefa') {
     const nome = $('#t-nome').value.trim().slice(0, 80), mes = Number($('#t-mes').value) || 0;
