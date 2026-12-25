@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF6EF">
+<title>Nossa casa</title>
+<style>
+:root{--fundo:#FBF6EF;--suave:#F4DEDC;--ativo:#F4C9C4;--botao:#F0E2D3;--destaque:#8A4B45;--texto:#4A332A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--texto);font-family:system-ui,sans-serif;line-height:1.5}
+main{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+h1,h2{font-family:Georgia,serif;margin:4px 0;line-height:1.2}
+button,input{font:inherit;color:inherit;min-height:46px;border-radius:14px;border:1px solid #E3D3C3;padding:8px 14px}
+button{background:var(--botao);border-color:transparent;cursor:pointer;overflow-wrap:anywhere}
+.alerta{background:#FFF1D6;border:1px solid #E5C07B;border-radius:14px;padding:12px}
+.codigo{font-family:monospace;font-size:1.25rem;user-select:all;overflow-wrap:anywhere}
+button.pri{background:var(--destaque);color:#fff;font-weight:700}
+button.on{background:var(--ativo);font-weight:700}
+input{background:#fff;width:100%;min-width:0}
+label.dia{display:inline-flex;align-items:center;gap:4px;background:var(--botao);border-radius:12px;padding:8px 10px}
+label.dia input{width:auto;min-height:0}
+.card{background:#fff;border:1px solid #EADBCB;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+.linha>input{flex:1}
+.item{display:flex;gap:8px}
+.item>button:first-child{flex:1;text-align:left;background:#fff}
+.feito{text-decoration:line-through;opacity:.6}
+.sub{font-size:.85rem;opacity:.75}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;justify-content:center;gap:6px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #EADBCB}
+nav button{flex:1;min-width:0;max-width:110px;background:transparent;padding:6px 2px;font-size:.8rem}
+</style>
+</head>
+<body>
+<main id="tela"></main>
+<nav id="abas"></nav>
+<script>
+"use strict";
+/* Configuração pública do projeto Firebase "Nossa Cozinha". A proteção vem das regras do banco. */
+const FIREBASE = {
+  apiKey: "AIzaSyCPWs16jUOfRpvX17kt3ToURtQffS1Fwcw",
+  authDomain: "nossa-cozinha-d79ef.firebaseapp.com",
+  projectId: "nossa-cozinha-d79ef",
+  storageBucket: "nossa-cozinha-d79ef.firebasestorage.app",
+  messagingSenderId: "238627807043",
+  appId: "1:238627807043:web:d979ca6fa78e84b3a719f6"
+};
+
+const R = (id, nome, cat, info, ing, passos) => ({id, nome, cat, info, ing: ing.split('; '), passos: passos.split('. ').map(p => p.replace(/\.$/, '') + '.')});
+const PRONTAS = [
+ R('estrogonofe','Estrogonofe de frango','Jantar','cerca de 35 min · 2 porções','300 g de peito de frango; 1 cebola média; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal; 2 colheres (sopa) de molho de tomate; 1 caixinha (200 g) de creme de leite','Corte o frango em cubos pequenos, sem lavar a carne crua, e tempere com o sal. Aqueça o óleo e refogue a cebola. Junte o frango e cozinhe por cerca de 10 a 15 minutos, mexendo. Corte o maior pedaço: não pode haver parte rosada nem translúcida (com termômetro, pelo menos 74 °C no centro). Junte o molho de tomate e cozinhe por mais 5 minutos. Desligue e misture o creme de leite'),
+ R('carne-batata','Carne moída com batata','Almoço','cerca de 40 min · 2 porções','300 g de carne moída; 2 batatas médias; 1 cebola; 1 dente de alho; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal; 2 colheres (sopa) de molho de tomate; 1 xícara de água','Refogue a cebola e o alho no óleo. Junte a carne e o sal e cozinhe, soltando bem, até não restar parte rosada. Acrescente a batata em cubos, o molho e a água. Tampe e cozinhe por cerca de 15 a 20 minutos, até a batata ficar macia. Se secar antes, junte um pouco de água quente'),
+ R('arroz','Arroz branco soltinho','Almoço','cerca de 25 min · 4 porções','1 xícara de arroz; 2 xícaras de água quente; 1 dente de alho; 1 colher (sopa) de óleo; 1/2 colher (chá) de sal','Refogue o alho no óleo. Junte o arroz e mexa por 1 minuto. Acrescente a água e o sal. Deixe ferver, baixe o fogo e tampe parcialmente. Cozinhe por cerca de 15 minutos, até secar. Desligue, tampe e espere 5 minutos'),
+ R('feijao','Feijão na panela de pressão','Almoço','cerca de 1 h (mais o molho) · 6 porções','2 xícaras de feijão; 6 xícaras de água; 2 dentes de alho; 1 colher (sopa) de óleo; 1 folha de louro; 1 colher (chá) de sal','Escolha e lave o feijão e, se puder, deixe de molho por 8 horas. Confira a borracha e a válvula da panela e não passe do limite de enchimento do fabricante. Cozinhe com a água e o louro por cerca de 25 a 30 minutos depois de pegar pressão. Desligue e espere a pressão sair sozinha antes de abrir. Se ainda estiver duro, cozinhe mais um pouco. Refogue o alho no óleo, junte ao feijão com o sal e ferva por 10 minutos'),
+ R('frango-forno','Frango assado com batata','Jantar','cerca de 1 h 15 · 3 porções','6 sobrecoxas de frango (cerca de 1 kg); 3 batatas médias; 2 dentes de alho; Suco de 1 limão; 1 colher (chá) de sal; 2 colheres (sopa) de azeite','Tempere o frango com alho, limão e sal, sem lavar a carne crua, e guarde na geladeira se não for assar logo. Aqueça o forno a 200 °C. Coloque o frango e as batatas em cubos na forma e regue com azeite. Asse por cerca de 50 a 60 minutos, virando na metade. Confira a parte mais grossa, junto ao osso: o caldo deve sair claro e sem parte rosada (com termômetro, pelo menos 74 °C). Se não estiver, volte ao forno'),
+ R('macarrao','Macarrão ao molho de tomate','Jantar','cerca de 25 min · 2 porções','200 g de macarrão; 2 litros de água; 1 colher (sopa) de sal para a água; 1 sachê (300 g) de molho de tomate; 1 cebola; 1 dente de alho; 1 colher (sopa) de óleo; Queijo ralado a gosto','Ferva a água com sal e cozinhe o macarrão pelo tempo indicado na embalagem. Enquanto isso, refogue a cebola e o alho no óleo. Junte o molho e aqueça por 5 minutos. Escorra a massa, misture e finalize com queijo'),
+ R('omelete','Omelete de queijo','Café rápido','cerca de 10 min · 2 porções','4 ovos; 100 g de queijo; 1 colher (sopa) de manteiga; 1/4 colher (chá) de sal','Bata os ovos com o sal. Aqueça a manteiga em fogo baixo e despeje os ovos. Coloque o queijo, dobre e cozinhe dos dois lados até o ovo ficar firme, sem parte líquida'),
+ R('panqueca','Panqueca simples','Café rápido','cerca de 25 min · 6 unidades','1 ovo; 1 xícara (240 ml) de leite; 1 xícara de farinha de trigo; 1/4 colher (chá) de sal; Óleo para untar','Bata tudo no liquidificador. Aqueça e unte a frigideira. Despeje uma concha pequena e espalhe. Doure por cerca de 1 a 2 minutos de cada lado. Recheie como quiser'),
+ R('tapioca','Tapioca com queijo','Café rápido','cerca de 10 min · 2 unidades','6 colheres (sopa) de goma de tapioca hidratada; 4 fatias de queijo','Peneire metade da goma numa frigideira quente. Espere unir, por cerca de 1 minuto, e vire. Recheie com queijo e dobre. Repita com o restante'),
+ R('pao-chapa','Pão na chapa','Café rápido','cerca de 10 min · 2 porções','2 pães franceses; 2 colheres (chá) de manteiga','Abra os pães e passe a manteiga. Doure na frigideira em fogo baixo, com a manteiga para baixo'),
+ R('sopa','Sopa de legumes','Jantar','cerca de 45 min · 4 porções','2 batatas; 2 cenouras; 1 abobrinha; 1 cebola; 1 colher (sopa) de óleo; 1,5 litro de água; 1 colher (chá) de sal','Lave e pique os legumes. Refogue a cebola no óleo. Junte a cenoura e a batata, a água e o sal. Cozinhe por cerca de 15 minutos. Junte a abobrinha e cozinhe mais 10 minutos, até tudo ficar macio'),
+ R('bolo-cenoura','Bolo de cenoura','Sobremesas','cerca de 1 h · 12 fatias','3 cenouras médias (cerca de 300 g); 3 ovos; 1 xícara (240 ml) de óleo; 2 xícaras de açúcar; 2 xícaras de farinha de trigo; 1 colher (sopa) de fermento em pó','Aqueça o forno a 180 °C e unte uma forma de cerca de 24 cm. Bata a cenoura, os ovos e o óleo no liquidificador. Despeje numa tigela e misture o açúcar e a farinha. Junte o fermento por último. Asse por cerca de 40 a 50 minutos. Está pronto quando um palito sair limpo do centro'),
+ R('brigadeiro','Brigadeiro de panela','Sobremesas','cerca de 20 min, mais esfriar · 4 porções','1 lata (395 g) de leite condensado; 3 colheres (sopa) de chocolate em pó; 1 colher (sopa) de manteiga','Leve tudo ao fogo baixo. Mexa sem parar por cerca de 10 a 15 minutos, até desgrudar do fundo. Passe para um prato e espere esfriar, pois queima a boca quando quente')
+];
+const TEMAS = {'Rosé':['#FBF6EF','#F4DEDC','#F4C9C4','#F0E2D3','#8A4B45','#4A332A'],'Sálvia':['#F7F7F0','#E1E9DC','#C9D9C0','#E8E6D8','#4F6B4A','#33402F'],'Azul sereno':['#F5F7FA','#DCE6F0','#C3D5E8','#E4E8EE','#3F5F85','#2C3A4C'],'Terracota':['#FCF5EE','#F6DFCF','#F0C6AA','#F1E3D4','#9A4A2A','#4A2F22']};
+
+const CHAVE = 'cozinha-v2';
+const vazio = () => ({docs:{}, fila:[], casa:null, pausado:false});
+let bloqueado = false;
+function carregar() {
+  try {
+    const t = localStorage.getItem(CHAVE);
+    if (t) { const e = JSON.parse(t); if (!e || typeof e.docs !== 'object' || !Array.isArray(e.fila)) throw 0; return e; }
+    const antigo = localStorage.getItem('cozinha-docs'); /* versão anterior */
+    return {...vazio(), docs: antigo ? JSON.parse(antigo) : {}};
+  } catch { bloqueado = true; return vazio(); }
+}
+let E = carregar();
+let tema = 'Rosé'; try { tema = JSON.parse(localStorage.getItem('cozinha-tema')) || tema; } catch {}
+let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
+let tela = 'inicio', aberta = null, busca = '';
+
+/* Só considera salvo o que foi realmente gravado no aparelho. */
+function mudar(fn) {
+  if (bloqueado) { aviso('Os dados deste aparelho estão ilegíveis. Nada foi alterado. Veja Ajustes.'); return false; }
+  try {
+    const novo = localStorage.getItem(CHAVE) ? JSON.parse(localStorage.getItem(CHAVE)) : JSON.parse(JSON.stringify(E));
+    fn(novo);
+    localStorage.setItem(CHAVE, JSON.stringify(novo));
+    E = novo; return true;
+  } catch { aviso('NÃO foi salvo: o armazenamento do navegador falhou ou está cheio.'); return false; }
+}
+function aplicar(docs, op) {
+  if (op.k === 'por') docs[op.id] = op.dados;
+  if (op.k === 'criar' && !docs[op.id]) docs[op.id] = op.dados;
+  if (op.k === 'feito' && docs[op.id]) docs[op.id] = {...docs[op.id], feito: op.feito};
+  if (op.k === 'campos' && docs[op.id]) docs[op.id] = {...docs[op.id], ...op.campos};
+  if (op.k === 'del') delete docs[op.id];
+}
+/* O que aparece na tela: o que veio do servidor mais o que ainda não foi enviado. */
+const visao = () => { const d = {...E.docs}; E.fila.forEach(op => aplicar(d, op)); return d; };
+function operar(op) {
+  const ok = mudar(e => { if (e.casa) e.fila.push({...op, n: novoId()}); else aplicar(e.docs, op); });
+  if (ok) enviar();
+  return ok;
+}
+const lista = () => Object.entries(visao()).filter(([, d]) => d.tipo === 'item').sort((a, b) => a[1].em - b[1].em);
+const salvas = () => { const d = visao(); return PRONTAS.filter(r => d['receita-' + r.id]); };
+const acha = (r) => semAcento(r.nome + ' ' + r.cat + ' ' + r.ing.join(' ')).includes(semAcento(busca.trim()));
+const SEMANA = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const br = (t) => t.split('-').reverse().join('/');
+const doTipo = (tipo) => Object.entries(visao()).filter(([, d]) => d.tipo === tipo);
+const valeNoDia = (d, dia) => d.mes ? dia.getDate() === d.mes : d.dias.includes(dia.getDay());
+const quando = (d) => d.mes ? `todo dia ${d.mes} do mês` : d.dias.length === 7 ? 'todos os dias' : d.dias.map(n => SEMANA[n]).join(', ');
+const eventos = () => doTipo('evento').sort((a, b) => (a[1].data + a[1].hora).localeCompare(b[1].data + b[1].hora));
+const linhaTarefa = ([id, d]) => { const ok = d.feitoEm === iso(new Date()); return `<div class="item"><button class="${ok ? 'feito' : ''}" data-a="fiz" data-id="${esc(id)}">${ok ? '✓ ' : ''}${esc(d.nome)}</button></div>`; };
+const cartaoEvento = ([id, d]) => `<div class="card"><div><strong>${esc(d.titulo)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${br(d.data)}${d.hora ? ' às ' + esc(d.hora) : ''}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.titulo)}">Apagar</button></div></div>`;
+function estado() {
+  if (bloqueado) return 'Atenção: dados deste aparelho ilegíveis';
+  if (!E.casa) return 'Só neste aparelho';
+  const n = E.fila.length, pend = n ? ` · ${n} alteraç${n > 1 ? 'ões' : 'ão'} aguardando envio` : '';
+  if (E.pausado) return 'Sincronização pausada' + pend;
+  if (!navigator.onLine) return 'Sem internet' + pend;
+  return (situacao || 'Conectando…') + pend;
+}
+
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+/* Mesmo nome = mesmo item, mesmo que os dois adicionem ao mesmo tempo. */
+const idItem = (nome) => 'item-' + (semAcento(nome).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || [...nome].map(c => c.codePointAt(0).toString(36)).join('-')).slice(0, 90);
+function aviso(t) { alert(t); }
+
+const cartao = (r) => `<div class="card"><h2>${esc(r.nome)}</h2><div class="sub">${esc(r.cat)} · ${esc(r.info)}</div>
+  <div class="linha"><button data-a="abrir" data-id="${r.id}">Ver receita</button>
+  <button class="${visao()['receita-' + r.id] ? '' : 'pri'}" data-a="guardar" data-id="${r.id}">${visao()['receita-' + r.id] ? 'Salva ✓' : 'Salvar'}</button></div></div>`;
+const resultados = () => {
+  const base = tela === 'buscar' ? PRONTAS : salvas();
+  const l = base.filter(acha);
+  if (l.length) return l.map(cartao).join('');
+  return `<div class="sub">${base.length ? 'Nada encontrado. Tente um ingrediente.' : 'Você ainda não salvou receitas. Toque em Buscar receita.'}</div>`;
+};
+
+const TELAS = {
+  inicio: () => {
+    const hoje = new Date(), amanha = new Date(hoje.getTime() + 864e5);
+    const t = doTipo('tarefa'), deHoje = t.filter(([, d]) => valeNoDia(d, hoje)), deAmanha = t.filter(([, d]) => valeNoDia(d, amanha));
+    const prox = eventos().filter(([, d]) => d.data >= iso(hoje)).slice(0, 3);
+    const faltam = lista().filter(([, d]) => !d.feito);
+    return `<div class="linha" style="justify-content:space-between"><div><h1>Nossa casa</h1><div class="sub">${SEMANA[hoje.getDay()]}, ${br(iso(hoje))}</div></div><button data-a="ir" data-t="config">Ajustes</button></div>
+    <div class="card"><h2>Lista de compras</h2><div>${faltam.length ? faltam.length + ' faltando: ' + esc(faltam.slice(0, 5).map(([, d]) => d.nome).join(', ')) + (faltam.length > 5 ? '…' : '') : 'Nada faltando'}</div><button class="pri" data-a="ir" data-t="lista">Abrir lista</button></div>
+    <div class="card"><h2>Hoje em casa</h2>${deHoje.map(linhaTarefa).join('') || '<div class="sub">Nenhuma rotina para hoje.</div>'}${deAmanha.length ? `<div class="sub">Amanhã: ${esc(deAmanha.map(([, d]) => d.nome).join(', '))}</div>` : ''}<button data-a="ir" data-t="casa">Ver rotinas</button></div>
+    <h2>Próximos compromissos</h2>${prox.map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}<button data-a="ir" data-t="agenda">Novo compromisso</button>
+    <button data-a="ir" data-t="receitas">Receitas</button><div class="sub">${esc(estado())}</div>`;
+  },
+  casa: () => `<h1>Rotinas da casa</h1><form id="nova-tarefa" class="card"><input id="t-nome" placeholder="Ex.: tirar o lixo" maxlength="80" aria-label="Nome da rotina">
+    <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}">${n}</label>`).join('')}</div>
+    <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric"></label><button class="pri">Adicionar rotina</button></form>
+    ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}`,
+  agenda: () => `<h1>Compromissos</h1><form id="novo-evento" class="card"><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
+    <label class="sub">Data<input id="e-data" type="date"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
+    ${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
+  buscar: () => `<h1>Buscar receita</h1><input id="busca" aria-label="Buscar" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}"><div id="res" style="display:contents">${resultados()}</div>`,
+  receitas: () => `<h1>Minhas receitas</h1><input id="busca" aria-label="Buscar nas salvas" placeholder="Nome ou ingrediente" value="${esc(busca)}"><div id="res" style="display:contents">${resultados()}</div><button class="pri" data-a="ir" data-t="buscar">+ Buscar nova receita</button>`,
+  receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '')}
+    <h2>Ingredientes</h2><div>${r.ing.map(i => `<div>${esc(i)}</div>`).join('')}</div><h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
+  lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Adicionar item" maxlength="80"><button class="pri">Incluir</button></form>
+    ${lista().map(([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`).join('') || '<div class="sub">A lista está vazia.</div>'}`,
+  config: () => `<h1>Ajustes</h1><div class="card"><h2>Cores</h2><div class="linha">${Object.keys(TEMAS).map(n => `<button class="${n === tema ? 'on' : ''}" data-a="tema" data-id="${n}">${n}</button>`).join('')}</div></div>
+    <div class="card"><h2>Casal</h2><div class="sub">${esc(estado())}</div>${painelCasal()}</div>
+    <div class="card"><h2>Cópia de segurança</h2><button data-a="exportar">Baixar cópia</button><label class="sub">Recuperar de uma cópia (só acrescenta, não apaga)<input type="file" id="arquivo" accept=".json,application/json"></label></div>`
+};
+function painelCasal() {
+  if (!FIREBASE) return '<div class="sub">A sincronização ainda não foi configurada.</div>';
+  if (!E.casa) return `<button class="pri" data-a="criar">Criar nosso casal (1º aparelho)</button>
+    <form id="entrar" class="linha"><input id="codigo" aria-label="Código de convite" placeholder="Código do convite (2º aparelho)" autocomplete="off" autocapitalize="characters"><button class="pri">Entrar</button></form>`;
+  return `${convite ? `<div>Digite no outro aparelho (vale por 30 minutos, um único uso):<div class="codigo">${esc(convite)}</div></div>` : ''}
+    <button data-a="convidar">Gerar código para o outro aparelho</button>
+    <button data-a="pausa">${E.pausado ? 'Retomar sincronização' : 'Pausar sincronização'}</button>
+    <button data-a="remover">Remover o outro aparelho</button>
+    <button data-a="sair">Sair do casal neste aparelho</button>`;
+}
+
+function desenhar() {
+  const c = TEMAS[tema] || TEMAS['Rosé'];
+  ['--fundo','--suave','--ativo','--botao','--destaque','--texto'].forEach((n, i) => document.documentElement.style.setProperty(n, c[i]));
+  const foco = document.activeElement?.id;
+  const campos = [...document.querySelectorAll('#tela form')].map(f => [f.id, [...f.elements].map(c => [c.value, c.checked])]);
+  $('#tela').innerHTML = (bloqueado ? '<div class="alerta">Não consegui ler os dados guardados. Nada será sobrescrito. <button data-a="exportar">Baixar os dados brutos</button></div>' : '') + (recado ? `<div class="alerta">${esc(recado)} <button data-a="ok">Entendi</button></div>` : '') + TELAS[tela]();
+  campos.forEach(([id, v]) => { const f = document.getElementById(id); if (f) [...f.elements].forEach((c, i) => { if (v[i] && c.type !== 'file') { c.value = v[i][0]; c.checked = v[i][1]; } }); });
+  if (foco) document.getElementById(foco)?.focus();
+  $('#abas').innerHTML = [['inicio','Hoje'],['lista','Compras'],['casa','Casa'],['agenda','Agenda'],['receitas','Receitas']].map(([t, n]) => `<button class="${tela === t ? 'on' : ''}" data-a="ir" data-t="${t}">${n}</button>`).join('');
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const {a, t, id} = b.dataset;
+  if (a === 'ir') { tela = t; busca = ''; scrollTo(0, 0); }
+  if (a === 'abrir') { aberta = id; tela = 'receita'; scrollTo(0, 0); }
+  if (a === 'guardar') { const k = 'receita-' + id; if (!visao()[k]) operar({k:'por', id:k, dados:{tipo:'receita'}}); else if (confirm('Remover das receitas salvas?')) operar({k:'del', id:k}); }
+  if (a === 'marcar') operar({k:'feito', id, feito: !visao()[id].feito});
+  if (a === 'fiz') { const hoje = iso(new Date()); operar({k:'campos', id, campos:{feitoEm: visao()[id].feitoEm === hoje ? '' : hoje}}); }
+  if (a === 'apagar' && confirm('Apagar' + (E.casa ? ' para os dois?' : '?'))) operar({k:'del', id});
+  if (a === 'tema') { tema = id; try { localStorage.setItem('cozinha-tema', JSON.stringify(tema)); } catch {} }
+  if (a === 'ok') recado = '';
+  if (a === 'exportar') exportar();
+  if (a === 'criar') await tentar(criarCasal);
+  if (a === 'convidar') await tentar(convidar);
+  if (a === 'pausa') { if (mudar(x => x.pausado = !x.pausado)) { if (E.pausado) desligar(); else conectar(); } }
+  if (a === 'remover' && confirm('O outro aparelho perderá o acesso. Alterações dele que ainda não foram enviadas não chegarão aqui. Continuar?')) await tentar(async () => { await pronto(); await nuvem.removerOutro(); recado = 'O outro aparelho foi removido.'; });
+  if (a === 'sair') await sair();
+  desenhar();
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'busca') { busca = e.target.value; $('#res').innerHTML = resultados(); } });
+document.addEventListener('change', (e) => { if (e.target.id === 'arquivo' && e.target.files[0]) importar(e.target.files[0]); });
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (e.target.id === 'add') {
+    const nome = $('#novo').value.trim().replace(/\s+/g, ' ').slice(0, 80); if (!nome) return;
+    const id = idItem(nome), atual = visao()[id];
+    let ok = true;
+    if (atual && !atual.feito) recado = `"${atual.nome}" já está na lista.`;
+    else ok = operar({k:'por', id, dados:{tipo:'item', nome, feito:false, em:Date.now()}});
+    if (ok) $('#novo').value = '';
+    desenhar(); $('#novo').focus();
+  }
+  if (e.target.id === 'nova-tarefa') {
+    const nome = $('#t-nome').value.trim().slice(0, 80), mes = Number($('#t-mes').value) || 0;
+    const dias = mes ? [] : [...e.target.querySelectorAll('[name=dia]:checked')].map(c => Number(c.value));
+    if (!nome || (!mes && !dias.length)) return aviso('Escreva o nome e escolha os dias.');
+    if (mes && (!Number.isInteger(mes) || mes < 1 || mes > 31)) return aviso('O dia do mês vai de 1 a 31.');
+    if (operar({k:'por', id:'tarefa-' + novoId(), dados:{tipo:'tarefa', nome, dias, mes, feitoEm:''}})) e.target.reset();
+    desenhar();
+  }
+  if (e.target.id === 'novo-evento') {
+    const titulo = $('#e-titulo').value.trim().slice(0, 80), data = $('#e-data').value, hora = $('#e-hora').value;
+    if (!titulo || !data) return aviso('Escreva o compromisso e escolha a data.');
+    if (operar({k:'por', id:'evento-' + novoId(), dados:{tipo:'evento', titulo, data, hora}})) e.target.reset();
+    desenhar();
+  }
+  if (e.target.id === 'entrar') {
+    const codigo = $('#codigo').value.toUpperCase().replace(/[^A-Z2-9]/g, '');
+    if (codigo.length !== 16) return aviso('O código tem 16 letras e números.');
+    await tentar(() => entrarCasal(codigo));
+    desenhar();
+  }
+});
+
+function baixar(nome, texto) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texto], {type:'application/json'}));
+  a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function exportar() {
+  const dia = new Date().toISOString().slice(0, 10);
+  if (bloqueado) return baixar(`cozinha-dados-brutos-${dia}.json`, localStorage.getItem(CHAVE) || localStorage.getItem('cozinha-docs') || '');
+  baixar(`cozinha-copia-${dia}.json`, JSON.stringify({app:'nossa-cozinha', docs: visao()}, null, 1));
+}
+async function importar(arquivo) {
+  try {
+    const c = JSON.parse(await arquivo.text());
+    if (c.app !== 'nossa-cozinha' || !c.docs) throw 0;
+    const ops = [];
+    for (const [id, d] of Object.entries(c.docs)) {
+      if (d?.tipo === 'item' && /^item-[a-z0-9-]{1,90}$/.test(id) && typeof d.nome === 'string' && d.nome && d.nome.length <= 80)
+        ops.push({k:'criar', id, dados:{tipo:'item', nome:d.nome, feito:!!d.feito, em:Number.isInteger(d.em) ? d.em : Date.now()}});
+      else if (d?.tipo === 'tarefa' && /^tarefa-[a-z0-9]{1,40}$/.test(id) && typeof d.nome === 'string' && d.nome && d.nome.length <= 80 && Array.isArray(d.dias) && d.dias.length <= 7 && d.dias.every(n => Number.isInteger(n) && n >= 0 && n <= 6) && Number.isInteger(d.mes) && d.mes >= 0 && d.mes <= 31)
+        ops.push({k:'criar', id, dados:{tipo:'tarefa', nome:d.nome, dias:d.dias, mes:d.mes, feitoEm:/^(\d{4}-\d\d-\d\d)?$/.test(d.feitoEm) ? d.feitoEm : ''}});
+      else if (d?.tipo === 'evento' && /^evento-[a-z0-9]{1,40}$/.test(id) && typeof d.titulo === 'string' && d.titulo && d.titulo.length <= 80 && /^\d{4}-\d\d-\d\d$/.test(d.data) && /^(\d\d:\d\d)?$/.test(d.hora))
+        ops.push({k:'criar', id, dados:{tipo:'evento', titulo:d.titulo, data:d.data, hora:d.hora}});
+      else if (d?.tipo === 'receita' && PRONTAS.some(r => id === 'receita-' + r.id)) ops.push({k:'criar', id, dados:{tipo:'receita'}});
+    }
+    if (mudar(x => ops.forEach(op => { if (x.casa) x.fila.push({...op, n: novoId()}); else aplicar(x.docs, op); }))) { recado = `Cópia lida: ${ops.length} registros conferidos. O que já existia foi mantido.`; enviar(); }
+  } catch { aviso('Este arquivo não é uma cópia válida deste app.'); }
+  desenhar();
+}
+
+async function tentar(fn) {
+  try { await fn(); }
+  catch (err) { console.error(err); aviso(err?.code === 'permission-denied' ? 'Acesso negado. O código pode ter vencido, já ter sido usado, ou o casal já tem dois aparelhos.' : (err?.message || 'Não deu certo. Confira a internet e tente de novo.')); }
+}
+let fb = null;
+async function firebase() {
+  if (fb) return fb;
+  const v = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+  const [app, auth, fs] = await Promise.all([import(v + 'app.js'), import(v + 'auth.js'), import(v + 'firestore.js')]);
+  const a = app.initializeApp(FIREBASE), au = auth.getAuth(a);
+  await au.authStateReady();
+  if (!au.currentUser) await auth.signInAnonymously(au);
+  return fb = {fs, db: fs.getFirestore(a), uid: au.currentUser.uid};
+}
+function adaptador({fs, db, uid}, casa) {
+  const col = fs.collection(db, 'casais', casa, 'dados'), ref = (id) => fs.doc(col, id), dono = fs.doc(db, 'casais', casa);
+  return {
+    col,
+    async enviar(op) {
+      if (op.k === 'por') return fs.setDoc(ref(op.id), op.dados);
+      if (op.k === 'criar') { if (!(await fs.getDocFromServer(ref(op.id))).exists()) await fs.setDoc(ref(op.id), op.dados); return; }
+      if (op.k === 'feito') return fs.updateDoc(ref(op.id), {feito: op.feito});
+      if (op.k === 'campos') return fs.updateDoc(ref(op.id), op.campos);
+      return fs.deleteDoc(ref(op.id));
+    },
+    removerOutro: () => fs.updateDoc(dono, {membros: [uid]}),
+    sair: () => fs.updateDoc(dono, {membros: fs.arrayRemove(uid)})
+  };
+}
+function codigoAleatorio(n) {
+  if (!window.crypto?.getRandomValues) throw new Error('Este navegador não gera códigos seguros. Atualize o navegador.');
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return [...crypto.getRandomValues(new Uint8Array(n))].map(x => alfabeto[x % 32]).join('');
+}
+/* Ao entrar num casal, o que já estava no aparelho vai para a fila sem apagar o que existe lá. */
+const vincular = (casa) => mudar(x => { const antes = {...x.docs}; x.casa = casa; x.pausado = false; x.docs = {}; x.fila = Object.entries(antes).map(([id, d]) => ({k:'criar', id, dados:d, n:novoId()})); });
+async function criarCasal() {
+  const f = await firebase(), casa = codigoAleatorio(20);
+  await f.fs.setDoc(f.fs.doc(f.db, 'casais', casa), {membros:[f.uid], convite:''});
+  if (vincular(casa)) await conectar();
+}
+async function convidar() {
+  await pronto();
+  const f = await firebase(), codigo = codigoAleatorio(16);
+  await f.fs.setDoc(f.fs.doc(f.db, 'convites', codigo), {casa: E.casa, de: f.uid, expira: f.fs.Timestamp.fromMillis(Date.now() + 30 * 60000)});
+  convite = codigo;
+}
+async function entrarCasal(codigo) {
+  const f = await firebase(), ref = f.fs.doc(f.db, 'convites', codigo);
+  const c = await f.fs.getDocFromServer(ref);
+  if (!c.exists()) throw new Error('Código não encontrado. Ele pode já ter sido usado.');
+  const casa = c.data().casa;
+  await f.fs.updateDoc(f.fs.doc(f.db, 'casais', casa), {membros: f.fs.arrayUnion(f.uid), convite: codigo});
+  if (!vincular(casa)) return;
+  f.fs.deleteDoc(ref).catch(() => {});
+  await conectar();
+}
+async function pronto() {
+  if (!navigator.onLine) throw new Error('Precisa de internet para isso.');
+  if (E.pausado) throw new Error('Retome a sincronização primeiro.');
+  if (!nuvem) await conectar();
+  if (!nuvem) throw new Error('Ainda não conectou. Tente de novo.');
+}
+function desligar() { parar?.(); parar = null; nuvem = null; situacao = ''; }
+async function sair() {
+  if (E.fila.length) return aviso('Há alterações que ainda não foram enviadas. Conecte a internet e espere sincronizar antes de sair. Se precisar, baixe uma cópia.');
+  if (!confirm('Este aparelho deixa de sincronizar. A lista continua guardada aqui. Para voltar será preciso um novo código.')) return;
+  await tentar(async () => {
+    if (situacao !== 'Sem acesso') { await pronto(); await nuvem.sair(); }
+    if (mudar(x => { x.casa = null; x.pausado = false; })) { convite = ''; desligar(); }
+  });
+}
+let conectando = null;
+function conectar() {
+  if (!FIREBASE || !E.casa || E.pausado || bloqueado || nuvem) return Promise.resolve();
+  return conectando ||= (async () => {
+    try {
+      const f = await firebase(), casa = E.casa, n = adaptador(f, casa);
+      nuvem = n; situacao = 'Conectando…';
+      parar = f.fs.onSnapshot(n.col, {includeMetadataChanges:true}, (s) => {
+        if (s.metadata.fromCache) situacao = 'Sem conexão com o servidor';
+        else {
+          const remotos = {}; s.forEach(d => remotos[d.id] = d.data());
+          if (!mudar(x => { if (x.casa === casa) x.docs = remotos; })) return;
+          situacao = 'Sincronizado';
+        }
+        desenhar();
+      }, (err) => {
+        situacao = err.code === 'permission-denied' ? 'Sem acesso' : 'Erro ao sincronizar';
+        if (err.code === 'permission-denied') recado = 'Este aparelho não tem mais acesso ao casal. Seus dados continuam aqui: baixe uma cópia.';
+        else { parar = null; nuvem = null; }
+        desenhar();
+      });
+      enviar();
+    } catch (err) { console.error(err); situacao = 'Não conectou'; }
+    finally { conectando = null; desenhar(); }
+  })();
+}
+/* Envia uma alteração por vez; só sai da fila depois da confirmação do servidor. */
+async function enviar() {
+  if (enviando || !nuvem) return;
+  enviando = true;
+  try {
+    while (nuvem && E.fila.length) {
+      const n = nuvem, op = E.fila[0];
+      try { await n.enviar(op); }
+      catch (err) {
+        if ((op.k === 'feito' || op.k === 'campos') && err.code === 'not-found') recado = 'Um item que você marcou já tinha sido apagado no outro aparelho.';
+        else { situacao = 'Falha ao enviar (a alteração continua guardada)'; break; }
+      }
+      /* Depois de confirmada, passa para os dados salvos e só então sai da fila. */
+      if (!mudar(x => { if (x.fila.some(o => o.n === op.n)) { aplicar(x.docs, op); x.fila = x.fila.filter(o => o.n !== op.n); } })) break;
+      desenhar();
+    }
+  } finally { enviando = false; desenhar(); }
+}
+window.addEventListener('storage', (e) => { if (e.key === CHAVE && e.newValue) { try { E = JSON.parse(e.newValue); desenhar(); enviar(); } catch {} } });
+window.addEventListener('online', () => { if (E.casa && !nuvem) conectar(); else enviar(); desenhar(); });
+window.addEventListener('offline', desenhar);
+setInterval(() => { if (!navigator.onLine) return; if (!nuvem) conectar(); else enviar(); }, 15000);
+desenhar(); conectar();
+</script>
+</body>
+</html>

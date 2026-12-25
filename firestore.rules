@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() { return request.auth != null; }
+    function membrosDe(casa) {
+      return get(/databases/$(database)/documents/casais/$(casa)).data.membros;
+    }
+    function ehMembro(casa) { return logado() && request.auth.uid in membrosDe(casa); }
+
+    // Um casal tem no máximo dois aparelhos.
+    match /casais/{casa} {
+      allow get: if logado() && request.auth.uid in resource.data.membros;
+
+      allow create: if logado()
+        && casa.matches('^[A-Z2-9]{20}$')
+        && request.resource.data.keys().hasOnly(['membros', 'convite'])
+        && request.resource.data.membros == [request.auth.uid]
+        && request.resource.data.convite == '';
+
+      allow update: if logado()
+        && request.resource.data.keys().hasOnly(['membros', 'convite'])
+        && request.resource.data.membros is list
+        && (entrando() || saindo() || removendoOutro());
+
+      // O 2º aparelho só entra com um convite válido deste casal.
+      function entrando() {
+        let codigo = request.resource.data.convite;
+        return resource.data.membros.size() == 1
+          && !(request.auth.uid in resource.data.membros)
+          && request.resource.data.membros == [resource.data.membros[0], request.auth.uid]
+          && codigo is string && codigo.matches('^[A-Z2-9]{16}$')
+          && get(/databases/$(database)/documents/convites/$(codigo)).data.casa == casa
+          && get(/databases/$(database)/documents/convites/$(codigo)).data.de == resource.data.membros[0]
+          && request.time < get(/databases/$(database)/documents/convites/$(codigo)).data.expira;
+      }
+      function saindo() {
+        return request.auth.uid in resource.data.membros
+          && !(request.auth.uid in request.resource.data.membros)
+          && request.resource.data.membros.size() == resource.data.membros.size() - 1
+          && resource.data.membros.hasAll(request.resource.data.membros)
+          && request.resource.data.convite == resource.data.convite;
+      }
+      function removendoOutro() {
+        return request.auth.uid in resource.data.membros
+          && request.resource.data.membros == [request.auth.uid]
+          && request.resource.data.convite == resource.data.convite;
+      }
+
+      match /dados/{id} {
+        allow read, delete: if ehMembro(casa);
+        allow create, update: if ehMembro(casa) && (itemValido() || receitaValida() || tarefaValida() || eventoValido());
+
+        function itemValido() {
+          let d = request.resource.data;
+          return id.matches('^item-[a-z0-9-]{1,90}$')
+            && d.keys().hasOnly(['tipo', 'nome', 'feito', 'em'])
+            && d.keys().hasAll(['tipo', 'nome', 'feito', 'em'])
+            && d.tipo == 'item'
+            && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
+            && d.feito is bool
+            && d.em is int;
+        }
+        function tarefaValida() {
+          let d = request.resource.data;
+          return id.matches('^tarefa-[a-z0-9]{1,40}$')
+            && d.keys().hasOnly(['tipo', 'nome', 'dias', 'mes', 'feitoEm'])
+            && d.keys().hasAll(['tipo', 'nome', 'dias', 'mes', 'feitoEm'])
+            && d.tipo == 'tarefa'
+            && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
+            && d.dias is list && d.dias.size() <= 7 && d.dias.hasOnly([0, 1, 2, 3, 4, 5, 6])
+            && d.mes is int && d.mes >= 0 && d.mes <= 31
+            && d.feitoEm is string && d.feitoEm.size() <= 10;
+        }
+        function eventoValido() {
+          let d = request.resource.data;
+          return id.matches('^evento-[a-z0-9]{1,40}$')
+            && d.keys().hasOnly(['tipo', 'titulo', 'data', 'hora'])
+            && d.keys().hasAll(['tipo', 'titulo', 'data', 'hora'])
+            && d.tipo == 'evento'
+            && d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 80
+            && d.data is string && d.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && d.hora is string && d.hora.size() <= 5;
+        }
+        function receitaValida() {
+          return id.matches('^receita-[a-z0-9-]{1,40}$')
+            && request.resource.data.keys().hasOnly(['tipo'])
+            && request.resource.data.tipo == 'receita';
+        }
+      }
+    }
+
+    // Convites: só dá para consultar quem já sabe o código; não dá para listar.
+    match /convites/{codigo} {
+      allow get: if logado();
+      allow create: if ehMembro(request.resource.data.casa)
+        && codigo.matches('^[A-Z2-9]{16}$')
+        && request.resource.data.keys().hasOnly(['casa', 'de', 'expira'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.expira is timestamp
+        && request.resource.data.expira < request.time + duration.value(1, 'h');
+      allow delete: if ehMembro(resource.data.casa);
+    }
+  }
+}
