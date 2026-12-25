@@ -122,6 +122,16 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 [data-estilo=clean] nav button.on{background:transparent;color:var(--destaque-txt);font-weight:700}
 [data-estilo=clean] nav button.on svg{stroke-width:2.4}
 
+/* Calendário */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.cal button{min-height:44px;padding:2px 0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;background:transparent!important;color:var(--texto-sup)!important;border:2px solid transparent!important;border-radius:var(--raio-b);box-shadow:none!important;font-size:.95rem!important}
+.cal button.hoje{border-color:var(--destaque)!important;font-weight:700}
+.cal button.sel{background:var(--destaque)!important;color:var(--sobre)!important;font-weight:700}
+.cal i{width:6px;height:6px;border-radius:50%;background:transparent}
+.cal button.tem i{background:currentColor}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center}
+.cab button{min-width:46px}
+
 /* Aparência: galeria e prévia */
 .galeria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .galeria>button{display:flex;flex-direction:column;gap:6px;padding:8px;background:var(--sup);color:var(--texto-sup);border:2px solid var(--linha);border-radius:14px;box-shadow:none;text-transform:none;letter-spacing:0;font-family:system-ui,sans-serif;font-size:.85rem}
@@ -286,7 +296,7 @@ function carregar() {
 }
 let E = carregar();
 let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
-let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas';
+let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas', dia = '', mes = '';
 
 /* Só considera salvo o que foi realmente gravado no aparelho. */
 function mudar(fn) {
@@ -324,6 +334,22 @@ const quando = (d) => d.mes ? `todo dia ${d.mes} do mês` : d.dias.length === 7 
 const eventos = () => doTipo('evento').sort((a, b) => (a[1].data + a[1].hora).localeCompare(b[1].data + b[1].hora));
 const linhaTarefa = ([id, d]) => { const ok = d.feitoEm === iso(new Date()); return `<div class="item"><button class="${ok ? 'feito' : ''}" data-a="fiz" data-id="${esc(id)}">${ok ? '✓ ' : ''}${esc(d.nome)}</button></div>`; };
 const cartaoEvento = ([id, d]) => `<div class="card"><div><strong>${esc(d.titulo)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${br(d.data)}${d.hora ? ' às ' + esc(d.hora) : ''}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.titulo)}">Apagar</button></div></div>`;
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const data = (t) => { const [a, m, d] = t.split('-').map(Number); return new Date(a, m - 1, d || 1); };
+function calendario() {
+  const hoje = iso(new Date()); if (!dia) dia = hoje; if (!mes) mes = dia.slice(0, 7);
+  const primeiro = data(mes), ultimo = new Date(primeiro.getFullYear(), primeiro.getMonth() + 1, 0).getDate();
+  const marcados = new Set(eventos().map(([, d]) => d.data));
+  const casas = Array.from({length: ultimo}, (_, i) => {
+    const t = `${mes}-${String(i + 1).padStart(2, '0')}`, tem = marcados.has(t);
+    return `<button class="${[t === dia ? 'sel' : '', t === hoje ? 'hoje' : '', tem ? 'tem' : ''].join(' ').trim()}" data-a="dia" data-id="${t}" aria-pressed="${t === dia}" aria-label="${br(t)}${tem ? ', tem compromisso' : ''}">${i + 1}<i></i></button>`;
+  });
+  const doDia = eventos().filter(([, d]) => d.data === dia), rotinas = doTipo('tarefa').filter(([, d]) => valeNoDia(d, data(dia)));
+  return `<div class="card"><div class="cab"><button data-a="mes" data-id="-1" aria-label="Mês anterior">‹</button><h2>${MESES[primeiro.getMonth()]} ${primeiro.getFullYear()}</h2><button data-a="mes" data-id="1" aria-label="Próximo mês">›</button></div>
+    <div class="cal">${SEMANA.map(n => `<span class="sub">${n}</span>`).join('')}${'<span></span>'.repeat(primeiro.getDay())}${casas.join('')}</div>
+    <button data-a="hoje">Ir para hoje</button></div>
+    <h2>Dia ${br(dia)}</h2>${doDia.map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso neste dia.</div>'}${rotinas.length ? `<div class="sub">Rotinas da casa: ${esc(rotinas.map(([, d]) => d.nome).join(', '))}</div>` : ''}`;
+}
 function estado() {
   if (bloqueado) return 'Atenção: dados deste aparelho ilegíveis';
   if (!E.casa) return 'Só neste aparelho';
@@ -378,9 +404,9 @@ const TELAS = {
     <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}">${n}</label>`).join('')}</div>
     <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric"></label><button class="pri">Adicionar rotina</button></form>
     ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}`,
-  agenda: () => `<h1>Compromissos</h1><form id="novo-evento" class="card"><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
-    <label class="sub">Data<input id="e-data" type="date"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
-    ${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
+  agenda: () => `<h1>Compromissos</h1>${calendario()}<form id="novo-evento" class="card"><h2>Novo compromisso</h2><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
+    <label class="sub">Data<input id="e-data" type="date" value="${dia}"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
+    <h2>Próximos</h2>${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
   receitas: () => `<h1>Receitas</h1><input id="busca" aria-label="Buscar receita" placeholder="Ex.: frango, ovo, bolo" value="${esc(busca)}">
     <div class="linha">${FILTROS.map(f => `<button class="${f === filtro ? 'on' : ''}" data-a="filtro" data-id="${f}">${f}</button>`).join('')}</div><div id="res" style="display:contents">${resultados()}</div>`,
   receita: () => { const r = PRONTAS.find(x => x.id === aberta); return `<button data-a="ir" data-t="receitas" style="align-self:flex-start">Voltar</button>${cartao(r).replace(/<button data-a="abrir"[^>]*>Ver receita<\/button>/, '').replace('card receita', 'card receita detalhe')}
@@ -419,7 +445,9 @@ function desenhar() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const {a, t, id} = b.dataset;
-  if (a === 'ir') { tela = t; busca = ''; scrollTo(0, 0); }
+  if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; scrollTo(0, 0); }
+  if (a === 'dia' || a === 'hoje') { dia = a === 'dia' ? id : iso(new Date()); mes = dia.slice(0, 7); const c = $('#e-data'); if (c) c.value = dia; }
+  if (a === 'mes') { const d = data(mes); d.setMonth(d.getMonth() + Number(id)); mes = iso(d).slice(0, 7); }
   if (a === 'filtro') filtro = id;
   if (a === 'abrir') { aberta = id; tela = 'receita'; scrollTo(0, 0); }
   if (a === 'guardar') { const k = 'receita-' + id; if (!visao()[k]) operar({k:'por', id:k, dados:{tipo:'receita'}}); else if (confirm('Remover das receitas salvas?')) operar({k:'del', id:k}); }
@@ -471,7 +499,7 @@ document.addEventListener('submit', async (e) => {
   if (e.target.id === 'novo-evento') {
     const titulo = $('#e-titulo').value.trim().slice(0, 80), data = $('#e-data').value, hora = $('#e-hora').value;
     if (!titulo || !data) return aviso('Escreva o compromisso e escolha a data.');
-    if (operar({k:'por', id:'evento-' + novoId(), dados:{tipo:'evento', titulo, data, hora}})) e.target.reset();
+    if (operar({k:'por', id:'evento-' + novoId(), dados:{tipo:'evento', titulo, data, hora}})) { e.target.reset(); dia = data; mes = data.slice(0, 7); $('#e-data').value = data; }
     desenhar();
   }
   if (e.target.id === 'entrar') {
