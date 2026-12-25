@@ -296,7 +296,7 @@ function carregar() {
 }
 let E = carregar();
 let nuvem = null, situacao = '', recado = '', convite = '', parar = null, enviando = false;
-let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas', dia = '', mes = '';
+let tela = 'inicio', aberta = null, busca = '', filtro = 'Todas', dia = '', mes = '', editando = '';
 
 /* Só considera salvo o que foi realmente gravado no aparelho. */
 function mudar(fn) {
@@ -400,10 +400,10 @@ const TELAS = {
     <h2>Próximos compromissos</h2>${prox.map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}<button data-a="ir" data-t="agenda">Novo compromisso</button>
     <button data-a="ir" data-t="receitas">Receitas</button><div class="sub">${esc(estado())}</div>`;
   },
-  casa: () => `<h1>Rotinas da casa</h1><form id="nova-tarefa" class="card"><input id="t-nome" placeholder="Ex.: tirar o lixo" maxlength="80" aria-label="Nome da rotina">
-    <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}">${n}</label>`).join('')}</div>
-    <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric"></label><button class="pri">Adicionar rotina</button></form>
-    ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}</span><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}`,
+  casa: () => { const atual = editando ? visao()[editando] : null; return `<h1>Rotinas da casa</h1><form id="${atual ? 'edita-' + esc(editando) : 'nova-tarefa'}" class="card">${atual ? '<h2>Editar rotina</h2>' : ''}<input id="t-nome" placeholder="Ex.: tirar o lixo" maxlength="80" aria-label="Nome da rotina" value="${atual ? esc(atual.nome) : ''}">
+    <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}" ${atual && !atual.mes && atual.dias.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div>
+    <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric" value="${atual?.mes || ''}"></label><button class="pri">${atual ? 'Salvar alterações' : 'Adicionar rotina'}</button>${atual ? '<button type="button" data-a="nao-editar">Cancelar</button>' : ''}</form>
+    ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}</span><span class="linha"><button data-a="editar" data-id="${esc(id)}" aria-label="Editar ${esc(d.nome)}">Editar</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></span></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}`; },
   agenda: () => `<h1>Compromissos</h1>${calendario()}<form id="novo-evento" class="card"><h2>Novo compromisso</h2><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso">
     <label class="sub">Data<input id="e-data" type="date" value="${dia}"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time"></label><button class="pri">Adicionar</button></form>
     <h2>Próximos</h2>${eventos().filter(([, d]) => d.data >= iso(new Date())).map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}`,
@@ -445,7 +445,9 @@ function desenhar() {
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const {a, t, id} = b.dataset;
-  if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; scrollTo(0, 0); }
+  if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; editando = ''; scrollTo(0, 0); }
+  if (a === 'editar') { editando = id; scrollTo(0, 0); }
+  if (a === 'nao-editar') editando = '';
   if (a === 'dia' || a === 'hoje') { dia = a === 'dia' ? id : iso(new Date()); mes = dia.slice(0, 7); const c = $('#e-data'); if (c) c.value = dia; }
   if (a === 'mes') { const d = data(mes); d.setMonth(d.getMonth() + Number(id)); mes = iso(d).slice(0, 7); }
   if (a === 'filtro') filtro = id;
@@ -488,12 +490,14 @@ document.addEventListener('submit', async (e) => {
     if (!marcados.length) return aviso('Marque pelo menos um ingrediente.');
     paraCompras(r, marcados); desenhar(); scrollTo(0, 0);
   }
-  if (e.target.id === 'nova-tarefa') {
+  if (e.target.id === 'nova-tarefa' || e.target.id.startsWith('edita-')) {
     const nome = $('#t-nome').value.trim().slice(0, 80), mes = Number($('#t-mes').value) || 0;
     const dias = mes ? [] : [...e.target.querySelectorAll('[name=dia]:checked')].map(c => Number(c.value));
     if (!nome || (!mes && !dias.length)) return aviso('Escreva o nome e escolha os dias.');
     if (mes && (!Number.isInteger(mes) || mes < 1 || mes > 31)) return aviso('O dia do mês vai de 1 a 31.');
-    if (operar({k:'por', id:'tarefa-' + novoId(), dados:{tipo:'tarefa', nome, dias, mes, feitoEm:''}})) e.target.reset();
+    if (e.target.id === 'nova-tarefa') { if (operar({k:'por', id:'tarefa-' + novoId(), dados:{tipo:'tarefa', nome, dias, mes, feitoEm:''}})) e.target.reset(); }
+    else if (!visao()[editando]) { editando = ''; recado = 'Essa rotina foi apagada no outro aparelho.'; }
+    else if (operar({k:'campos', id:editando, campos:{nome, dias, mes}})) editando = '';
     desenhar();
   }
   if (e.target.id === 'novo-evento') {
