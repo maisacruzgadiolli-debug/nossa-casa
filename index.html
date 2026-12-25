@@ -129,6 +129,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 select{font:inherit;width:100%;min-height:46px;border-radius:var(--raio-b);border:1px solid var(--linha);background:var(--sup);color:var(--texto-sup);padding:8px 10px}
 a.botao{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 14px;border-radius:var(--raio-b);background:var(--botao);color:var(--texto-sup);text-decoration:none;border:1px solid var(--linha)}
 
+#add .qtd{width:76px;flex:none;padding:8px}
+
 /* Calendário */
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
 .cal button{min-height:44px;padding:2px 0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;background:transparent!important;color:var(--texto-sup)!important;border:2px solid transparent!important;border-radius:var(--raio-b);box-shadow:none!important;font-size:.95rem!important}
@@ -371,7 +373,9 @@ const SETORES = [ /* a ordem das regras importa: "molho de tomate" vem antes de 
 ].map(([nome, re]) => [nome, new RegExp(`(^| )(${re})s?( |$)`)]);
 const ORDEM = ['Hortifrúti','Açougue','Frios e laticínios','Padaria','Mercearia','Bebidas','Limpeza','Higiene','Outros'];
 const setor = (nome) => { const t = semAcento(nome.split(' — ')[0]).replace(/[^a-z0-9]+/g, ' ').trim(); return (SETORES.find(([, re]) => re.test(t)) || ['Outros'])[0]; };
-const linhaItem = ([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`;
+const linhaItem = ([id, d]) => `<div class="item"><button class="${d.feito ? 'feito' : ''}" data-a="marcar" data-id="${esc(id)}">${d.feito ? '✓ ' : ''}${esc(d.nome)}</button><button data-a="qtd" data-id="${esc(id)}" aria-label="Mudar quantidade de ${esc(d.nome)}">Qtd.</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">✕</button></div>`;
+/* A quantidade fica junto do nome ("Leite — 2"), como nos ingredientes das receitas. */
+const comQtd = (nome, qtd) => (qtd ? `${nome} — ${qtd}` : nome).slice(0, 80);
 function compras() {
   const todos = lista(), faltam = todos.filter(([, d]) => !d.feito), pegos = todos.filter(([, d]) => d.feito);
   const bloco = (titulo, itens) => `<h2 class="setor">${titulo}</h2><div class="itens">${itens.map(linhaItem).join('')}</div>`;
@@ -410,6 +414,39 @@ function linkRotina(d) {
   const regra = d.mes ? `FREQ=MONTHLY;BYMONTHDAY=${d.mes}` : d.dias.length === 7 ? 'FREQ=DAILY' : 'FREQ=WEEKLY;BYDAY=' + d.dias.map(n => ['SU','MO','TU','WE','TH','FR','SA'][n]).join(',');
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent('Precisa fazer: ' + d.nome) + `&dates=${dia}T080000/${dia}T083000&ctz=America/Sao_Paulo&recur=` + encodeURIComponent('RRULE:' + regra);
 }
+/* ---------- Roleta do dia: sorteio guardado só neste aparelho, até o dia virar ---------- */
+/* Passeios: [sugestão, o que procurar no mapa] */
+const PASSEIOS = [['Caminhar num parque','parque'],['Tomar um sorvete','sorveteria'],['Fazer um piquenique','praça ou parque'],['Conhecer uma padaria diferente','padaria'],['Visitar uma feira','feira livre'],['Passear numa praça','praça'],['Tomar um café fora','cafeteria'],['Visitar um museu','museu'],['Fazer uma trilha leve','trilha'],['Visitar uma cidade vizinha','pontos turísticos'],['Comer um pastel','pastelaria'],['Ver o pôr do sol num lugar alto','mirante'],['Andar de bicicleta','ciclovia'],['Passear numa livraria','livraria']];
+const EM_CASA = ['Jogo de tabuleiro ou cartas','Ver um filme escolhido pelos dois','Cozinhar uma receita juntos','Organizar uma gaveta juntos, com música','Ver fotos antigas','Montar um quebra-cabeça','Plantar ou cuidar das plantas','Planejar um passeio futuro','Fazer um piquenique na sala','Conversar sem celular por meia hora','Alongar ou se exercitar juntos','Ligar para alguém querido'];
+const PARTES = {comida:'Para comer', passeio:'Para passear', casa:'Para fazer em casa'};
+const ROLETA = 'cozinha-roleta';
+let sorteio = null, girando = '';
+try { sorteio = JSON.parse(localStorage.getItem(ROLETA)); } catch {}
+const opcoes = (p) => p === 'comida' ? PRONTAS.filter(r => r.cat !== 'Sobremesas' && !['arroz','feijao','pure','farofa','vinagrete'].includes(r.id)).map(r => r.id) : p === 'passeio' ? PASSEIOS.map(x => x[0]) : EM_CASA;
+const outra = (p, atual) => { const l = opcoes(p).filter(x => x !== atual); return l[Math.floor(Math.random() * l.length)]; };
+const sorteioDeHoje = () => sorteio && sorteio.dia === iso(new Date()) && Object.keys(PARTES).every(p => opcoes(p).includes(sorteio[p])) ? sorteio : null;
+const nomeDe = (p, v) => p === 'comida' ? PRONTAS.find(r => r.id === v).nome : v;
+function girar(parte) {
+  if (girando) return;
+  const atual = sorteioDeHoje(), novo = {dia: iso(new Date())};
+  for (const p of Object.keys(PARTES)) novo[p] = !atual || !parte || parte === p ? outra(p, atual?.[p]) : atual[p];
+  const pronto = () => { girando = ''; sorteio = novo; try { localStorage.setItem(ROLETA, JSON.stringify(novo)); } catch {} desenhar(); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return pronto();
+  girando = parte || 'tudo'; let n = 0;
+  const passo = () => {
+    document.querySelectorAll('[data-roda]').forEach(el => { const p = el.dataset.roda; if (girando === 'tudo' || girando === p) el.textContent = nomeDe(p, outra(p)); });
+    if (++n < 12) setTimeout(passo, 60 + n * 8); else pronto();
+  };
+  desenhar(); passo();
+}
+function telaRoleta() {
+  const s = sorteioDeHoje();
+  const extra = (p) => p === 'comida' ? `<button data-a="abrir" data-id="${esc(s.comida)}">Ver receita</button>`
+    : p === 'passeio' ? `<a class="botao" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/${encodeURIComponent(PASSEIOS.find(x => x[0] === s.passeio)[1])}">Ver no mapa</a>` : '';
+  const cartoes = s || girando ? Object.entries(PARTES).map(([p, titulo]) => `<div class="card"><span class="sub">${titulo}</span><h2 data-roda="${p}" aria-live="polite">${s ? esc(nomeDe(p, s[p])) : '…'}</h2>${s && !girando ? `<div class="linha">${extra(p)}<button data-a="girar" data-id="${p}">Trocar</button><button data-a="marcar-dia" data-id="${p}">Pôr na agenda</button></div>` : ''}</div>`).join('') : '<div class="card"><div>Sem ideia do que fazer? Gire e veja uma sugestão de comida, de passeio e de algo em casa.</div></div>';
+  return `<button data-a="ir" data-t="inicio" style="align-self:flex-start">Voltar</button><h1>Roleta do dia</h1>${cartoes}<button class="pri" data-a="girar" ${girando ? 'disabled' : ''}>${s ? 'Girar tudo de novo' : 'Girar a roleta'}</button>`;
+}
+
 function estado() {
   if (bloqueado) return 'Atenção: dados deste aparelho ilegíveis';
   if (!E.casa) return 'Só neste aparelho';
@@ -455,6 +492,7 @@ const TELAS = {
     const prox = eventos().filter(([, d]) => d.data >= iso(hoje)).slice(0, 3);
     const faltam = lista().filter(([, d]) => !d.feito);
     return `<div class="linha" style="justify-content:space-between"><div><h1>Nossa casa</h1><div class="sub">${SEMANA[hoje.getDay()]}, ${br(iso(hoje))}</div></div><button data-a="ir" data-t="config">Ajustes</button></div>
+    <div class="card"><h2>Roleta do dia</h2><div>${sorteioDeHoje() ? esc(Object.keys(PARTES).map(p => nomeDe(p, sorteio[p])).join(' · ')) : 'O que vamos comer e fazer hoje?'}</div><button data-a="ir" data-t="roleta">${sorteioDeHoje() ? 'Ver a roleta' : 'Girar a roleta'}</button></div>
     <div class="card"><h2>Lista de compras</h2><div>${faltam.length ? faltam.length + ' faltando: ' + esc(faltam.slice(0, 5).map(([, d]) => d.nome).join(', ')) + (faltam.length > 5 ? '…' : '') : 'Nada faltando'}</div><button class="pri" data-a="ir" data-t="lista">Abrir lista</button></div>
     <div class="card"><h2>Hoje em casa</h2>${deHoje.map(linhaTarefa).join('') || '<div class="sub">Nenhuma rotina para hoje.</div>'}${deAmanha.length ? `<div class="sub">Amanhã: ${esc(deAmanha.map(([, d]) => d.nome).join(', '))}</div>` : ''}<button data-a="ir" data-t="casa">Ver rotinas</button></div>
     <h2>Próximos compromissos</h2>${prox.map(cartaoEvento).join('') || '<div class="sub">Nenhum compromisso marcado.</div>'}<button data-a="ir" data-t="agenda">Novo compromisso</button>
@@ -464,6 +502,7 @@ const TELAS = {
     <div class="linha">${SEMANA.map((n, i) => `<label class="dia"><input type="checkbox" name="dia" value="${i}" ${atual && !atual.mes && atual.dias.includes(i) ? 'checked' : ''}>${n}</label>`).join('')}</div>
     <label class="sub">Ou uma vez por mês, no dia<input id="t-mes" type="number" min="1" max="31" inputmode="numeric" value="${atual?.mes || ''}"></label>${COM_RESPONSAVEL ? `<label class="sub">Quem faz<select id="t-quem">${opcoesQuem(atual?.quem)}</select></label>` : ''}<button class="pri">${atual ? 'Salvar alterações' : 'Adicionar rotina'}</button>${atual ? '<button type="button" data-a="nao-editar">Cancelar</button>' : ''}</form>
     ${doTipo('tarefa').sort((a, b) => a[1].nome.localeCompare(b[1].nome)).map(([id, d]) => `<div class="card"><div><strong>${esc(d.nome)}</strong></div><div class="linha" style="justify-content:space-between;align-items:center"><span class="sub">${quando(d)}${quemFaz(d, new Date()) ? ' · ' + (d.quem === 'rev' ? 'vez de ' : '') + esc(quemFaz(d, new Date())) : ''}</span><span class="linha"><a class="botao" href="${esc(linkRotina(d))}" target="_blank" rel="noopener noreferrer">Lembrar no celular</a><button data-a="editar" data-id="${esc(id)}" aria-label="Editar ${esc(d.nome)}">Editar</button><button data-a="apagar" data-id="${esc(id)}" aria-label="Apagar ${esc(d.nome)}">Apagar</button></span></div></div>`).join('') || '<div class="sub">Cadastre os dias do lixo e da limpeza.</div>'}${COM_RESPONSAVEL ? `<form id="nomes" class="card"><h2>Nomes de vocês</h2><input id="n-a" maxlength="30" aria-label="Primeiro nome" placeholder="Primeiro nome" value="${esc(visao().nomes?.a || '')}"><input id="n-b" maxlength="30" aria-label="Segundo nome" placeholder="Segundo nome" value="${esc(visao().nomes?.b || '')}"><button>Salvar nomes</button></form>` : ''}`; },
+  roleta: () => telaRoleta(),
   agenda: () => { const cal = calendario(); const ev = mudando ? visao()[mudando] : null; const form = `<form id="${ev ? 'mudar-' + esc(mudando) : 'novo-evento'}" class="card"><h2>${ev ? 'Editar' : 'Novo'} compromisso</h2><input id="e-titulo" placeholder="Ex.: consulta, visita" maxlength="80" aria-label="Compromisso" value="${ev ? esc(ev.titulo) : ''}">
     <label class="sub">Data<input id="e-data" type="date" value="${ev ? esc(ev.data) : dia}"></label><label class="sub">Hora (opcional)<input id="e-hora" type="time" value="${ev ? esc(ev.hora) : ''}"></label><button class="pri">${ev ? 'Salvar alterações' : 'Adicionar'}</button>${ev ? '<button type="button" data-a="nao-mudar">Cancelar</button>' : ''}</form>`;
     return `<h1>Compromissos</h1>${ev ? form + cal : cal + form}
@@ -475,7 +514,7 @@ const TELAS = {
     <form id="ing-${r.id}" class="card ingredientes">${r.ing.map(([n, q], i) => n === 'Água' ? `<div>${esc(n)} — ${esc(q)}</div>` : `<label class="ing"><input type="checkbox" name="ing" value="${i}" ${DESPENSA.includes(n) ? '' : 'checked'}><span>${esc(n)} — ${esc(q)}</span></label>`).join('')}<button class="pri">Adicionar marcados às compras</button></form>
     <button data-a="ir" data-t="lista">Ver lista de compras</button>
     <h2>Modo de preparo</h2><ol>${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>`; },
-  lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Adicionar item" maxlength="80"><button class="pri">Incluir</button></form>
+  lista: () => `<h1>Compras</h1><form id="add" class="linha"><input id="novo" aria-label="Novo item" placeholder="Item" maxlength="60"><input id="qtd" class="qtd" aria-label="Quantidade (opcional)" placeholder="Qtd." maxlength="18"><button class="pri">Incluir</button></form>
     ${compras()}`,
   aparencia: () => telaAparencia(),
   config: () => `<h1>Ajustes</h1><div class="card"><h2>Aparência</h2><div class="sub">Estilo atual: ${TEMAS[ap.estilo].nome}</div><button class="pri" data-a="ir" data-t="aparencia">Escolher estilo e cores</button></div>
@@ -565,6 +604,16 @@ document.addEventListener('click', async (e) => {
   if (a === 'ir') { tela = t; busca = ''; dia = ''; mes = ''; editando = ''; mudando = ''; scrollTo(0, 0); }
   if (a === 'mudar') { mudando = id; tela = 'agenda'; dia = visao()[id].data; mes = dia.slice(0, 7); scrollTo(0, 0); }
   if (a === 'nao-mudar') mudando = '';
+  if (a === 'qtd') {
+    const atual = visao()[id], [base, ...resto] = atual.nome.split(' — ');
+    const q = prompt(`Quantidade de ${base} (ex.: 2, 1 kg, 3 caixas). Deixe vazio para tirar.`, resto.join(' — '));
+    if (q !== null && visao()[id]) operar({k:'campos', id, campos:{nome: comQtd(base, q.trim().replace(/\s+/g, ' '))}});
+  }
+  if (a === 'girar') { girar(id); return; }
+  if (a === 'marcar-dia') {
+    const s = sorteioDeHoje();
+    if (s) { tela = 'agenda'; dia = s.dia; mes = dia.slice(0, 7); mudando = ''; desenhar(); $('#e-titulo').value = nomeDe(id, s[id]).slice(0, 80); $('#novo-evento').scrollIntoView(); recado = ''; return; }
+  }
   if (a === 'limpar' && confirm('Tirar os itens comprados da lista' + (E.casa ? ' dos dois?' : '?'))) lista().filter(([, d]) => d.feito).forEach(([k]) => operar({k:'del', id:k}));
   if (a === 'editar') { editando = id; scrollTo(0, 0); }
   if (a === 'nao-editar') editando = '';
@@ -598,19 +647,16 @@ document.addEventListener('change', (e) => { if (e.target.id === 'arquivo' && e.
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (e.target.id === 'add') {
-    const nome = $('#novo').value.trim().replace(/\s+/g, ' ').slice(0, 80); if (!nome) return;
-    const id = idItem(nome), atual = visao()[id];
+    const limpo = (t) => t.trim().replace(/\s+/g, ' ');
+    const nome = limpo($('#novo').value).slice(0, 60), qtd = limpo($('#qtd').value).slice(0, 18); if (!nome) return;
+    const id = idItem(nome.split(' — ')[0]), atual = visao()[id];
     let ok = true;
-    if (atual && !atual.feito) recado = `"${atual.nome}" já está na lista.`;
-    else ok = operar({k:'por', id, dados:{tipo:'item', nome, feito:false, em:Date.now()}});
-    if (ok) $('#novo').value = '';
+    if (atual && !atual.feito) {
+      if (!qtd) recado = `"${atual.nome}" já está na lista.`;
+      else if ((ok = operar({k:'campos', id, campos:{nome: comQtd(atual.nome.split(' — ')[0], qtd)}}))) recado = `Quantidade atualizada: ${comQtd(atual.nome.split(' — ')[0], qtd)}.`;
+    } else ok = operar({k:'por', id, dados:{tipo:'item', nome: comQtd(nome, qtd), feito:false, em:Date.now()}});
+    if (ok) { $('#novo').value = ''; $('#qtd').value = ''; }
     desenhar(); $('#novo').focus();
-  }
-  if (e.target.id.startsWith('ing-')) {
-    const r = PRONTAS.find(x => 'ing-' + x.id === e.target.id);
-    const marcados = [...e.target.querySelectorAll('[name=ing]:checked')].map(c => Number(c.value));
-    if (!marcados.length) return aviso('Marque pelo menos um ingrediente.');
-    paraCompras(r, marcados); desenhar(); scrollTo(0, 0);
   }
   if (e.target.id === 'nova-tarefa' || e.target.id.startsWith('edita-')) {
     const nome = $('#t-nome').value.trim().slice(0, 80), mes = Number($('#t-mes').value) || 0;
